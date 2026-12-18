@@ -41,7 +41,7 @@
 | :--- | :--- | :--- |
 | [`membank-domain`](crates/membank-domain) | Чистая доменная модель экономики, бухгалтерии, обмена, производства, финансов и макростатистики | Готов (26 тестов) |
 | [`membank-utils`](crates/membank-utils) | Общие утилиты (`UUIDv7` с UTC-меткой) | Готов |
-| [`membank-application`](crates/membank-application) | Слой use-cases, `UnitOfWork`, трейты-порты и кэширование | Каркас |
+| [`membank-application`](crates/membank-application) | Слой use-cases, `UnitOfWork`, трейты-порты, `Outbox` и прикладные сервисы | Готов (4 сквозных теста) |
 | [`membank-data`](crates/membank-data) | Репозитории PostgreSQL (`sqlx`), миграции, `search_index` и rollup-таблицы графиков | Каркас |
 | [`membank-datatransferobjects`](crates/membank-datatransferobjects) | Контракты REST/OpenAPI (`utoipa`) и валидация | Каркас |
 | [`membank-api`](crates/membank-api) | Stateless HTTP/WS-сервер (`axum`), GraphQL + REST, JWKS-аутентификация, live-подписки | Каркас |

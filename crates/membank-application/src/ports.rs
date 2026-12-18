@@ -1,0 +1,259 @@
+use std::future::Future;
+
+use chrono::{
+  DateTime,
+  Utc,
+};
+use membank_domain::{
+  entity::{
+    economic::{
+      allowance::{
+        AllowanceId,
+        SpendingAllowance,
+      },
+      currency::Currency,
+      currency_rate_history_item::CurrencyRateHistoryItem,
+      hold::{
+        Hold,
+        HoldId,
+      },
+      ledger::LedgerTransaction,
+      payment_intent::{
+        PaymentIntent,
+        PaymentIntentId,
+      },
+      tax::TaxPolicy,
+      transfer_note::TransferNote,
+      wallet::{
+        Wallet,
+        WalletId,
+      },
+    },
+    exchange::{
+      liquidity_pool::{
+        LiquidityPool,
+        PoolId,
+      },
+      order_book::{
+        MarketPair,
+        OrderBook,
+      },
+    },
+    macro_econ::analytics::MarketCandle,
+    trading::{
+      blueprint_item::BlueprintItem,
+      craft_job::{
+        CraftJob,
+        CraftJobId,
+      },
+      inventory_item::InventoryItem,
+      item_instance::ItemInstance,
+    },
+  },
+  value::{
+    account_id::{
+      AccountId,
+      AppClientId,
+    },
+    asset::{
+      BlueprintId,
+      ItemInstanceId,
+    },
+    currency_code::CurrencyCode,
+  },
+};
+use serde::{
+  Deserialize,
+  Serialize,
+};
+
+use crate::{
+  error::AppError,
+  events::OutboxEvent,
+};
+
+/// Источник времени (для продакшна — `SystemClock`, для детерминированных тестов — фиксированные часы).
+pub trait Clock: Send + Sync
+{
+  fn now(&self) -> DateTime<Utc>;
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct SystemClock;
+
+impl Clock for SystemClock
+{
+  fn now(&self) -> DateTime<Utc> { Utc::now() }
+}
+
+/// Запись ключа идемпотентности для защиты платёжного API от двойных списаний при ретраях.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IdempotencyRecord
+{
+  pub app_id: AppClientId,
+  pub key: String,
+  pub response_json: String,
+  pub created_at: DateTime<Utc>,
+}
+
+/// Единица работы (`UnitOfWork`), открывающая атомарную транзакцию хранилища (`sqlx::Transaction` в PostgreSQL).
+pub trait UnitOfWork: Send + Sync
+{
+  type Tx<'a>: TransactionContext + Send
+    where Self: 'a;
+
+  fn begin(&self) -> impl Future<Output = Result<Self::Tx<'_>, AppError>> + Send;
+}
+
+/// Контекст открытой транзакции БД.
+/// При уничтожении (`Drop`) без вызова `commit()` реализация обязана откатить изменения.
+pub trait TransactionContext: Send
+{
+  // --- Кошельки (с пессимистической блокировкой и защитой от deadlock) ---
+
+  fn get_wallet_for_update(&mut self,
+                           id: WalletId)
+                           -> impl Future<Output = Result<Option<Wallet>, AppError>> + Send;
+
+  /// Заблокировать набор кошельков (`SELECT ... FOR UPDATE`).
+  /// Инвариант реализации: перед блокировкой ID сортируются по возрастанию (`id ASC`),
+  /// что исключает deadlock при встречных переводах.
+  fn get_wallets_for_update(&mut self,
+                            ids: &[WalletId])
+                            -> impl Future<Output = Result<Vec<Wallet>, AppError>> + Send;
+
+  fn save_wallet(&mut self,
+                 wallet: &Wallet)
+                 -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Валюты и история курсов ---
+
+  fn get_currency(&mut self,
+                  code: &CurrencyCode)
+                  -> impl Future<Output = Result<Option<Currency>, AppError>> + Send;
+
+  fn save_currency(&mut self,
+                   currency: &Currency)
+                   -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn append_rate_history(&mut self,
+                         item: &CurrencyRateHistoryItem)
+                         -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Эскроу, двойная бухгалтерия и чеки ---
+
+  fn get_hold(&mut self,
+              id: HoldId)
+              -> impl Future<Output = Result<Option<Hold>, AppError>> + Send;
+
+  fn save_hold(&mut self, hold: &Hold) -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn append_ledger_tx(&mut self,
+                      tx: &LedgerTransaction)
+                      -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn append_transfer_note(&mut self,
+                          note: &TransferNote)
+                          -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- API-интеграции: мандаты автокошельков, инвойсы и идемпотентность ---
+
+  fn get_allowance(&mut self,
+                   id: AllowanceId)
+                   -> impl Future<Output = Result<Option<SpendingAllowance>, AppError>> + Send;
+
+  fn save_allowance(&mut self,
+                    allowance: &SpendingAllowance)
+                    -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_payment_intent(&mut self,
+                        id: PaymentIntentId)
+                        -> impl Future<Output = Result<Option<PaymentIntent>, AppError>> + Send;
+
+  fn find_payment_intent_by_idempotency(&mut self,
+                                        app_id: &AppClientId,
+                                        idempotency_key: &str)
+                                        -> impl Future<Output = Result<Option<PaymentIntent>, AppError>> + Send;
+
+  fn save_payment_intent(&mut self,
+                         intent: &PaymentIntent)
+                         -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_idempotency_record(&mut self,
+                            app_id: &AppClientId,
+                            key: &str)
+                            -> impl Future<Output = Result<Option<IdempotencyRecord>, AppError>> + Send;
+
+  fn save_idempotency_record(&mut self,
+                             record: &IdempotencyRecord)
+                             -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Налоги ---
+
+  fn get_tax_policy(&mut self,
+                    jurisdiction_id: AccountId)
+                    -> impl Future<Output = Result<Option<TaxPolicy>, AppError>> + Send;
+
+  // --- Обмен: AMM, стакан, свечи ---
+
+  fn get_liquidity_pool(&mut self,
+                        id: PoolId)
+                        -> impl Future<Output = Result<Option<LiquidityPool>, AppError>> + Send;
+
+  fn save_liquidity_pool(&mut self,
+                         pool: &LiquidityPool)
+                         -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_order_book(&mut self,
+                    pair: &MarketPair)
+                    -> impl Future<Output = Result<Option<OrderBook>, AppError>> + Send;
+
+  fn save_order_book(&mut self,
+                     book: &OrderBook)
+                     -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn upsert_candle(&mut self,
+                   candle: &MarketCandle)
+                   -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Реальный сектор: чертежи, склад, станции, задачи крафта ---
+
+  fn get_blueprint(&mut self,
+                   id: BlueprintId)
+                   -> impl Future<Output = Result<Option<BlueprintItem>, AppError>> + Send;
+
+  fn get_inventory_item(&mut self,
+                        owner_id: AccountId,
+                        blueprint_id: BlueprintId)
+                        -> impl Future<Output = Result<Option<InventoryItem>, AppError>> + Send;
+
+  fn save_inventory_item(&mut self,
+                         item: &InventoryItem)
+                         -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_item_instance(&mut self,
+                       id: ItemInstanceId)
+                       -> impl Future<Output = Result<Option<ItemInstance>, AppError>> + Send;
+
+  fn save_item_instance(&mut self,
+                        instance: &ItemInstance)
+                        -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_craft_job(&mut self,
+                   id: CraftJobId)
+                   -> impl Future<Output = Result<Option<CraftJob>, AppError>> + Send;
+
+  fn save_craft_job(&mut self,
+                    job: &CraftJob)
+                    -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Transactional Outbox ---
+
+  fn append_outbox_event(&mut self,
+                         event: &OutboxEvent)
+                         -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Фиксация транзакции ---
+
+  fn commit(self) -> impl Future<Output = Result<(), AppError>> + Send;
+}

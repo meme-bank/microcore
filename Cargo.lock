@@ -304,9 +304,14 @@ dependencies = [
 name = "membank-application"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "membank-domain",
  "membank-utils",
+ "rust_decimal",
+ "serde",
+ "serde_json",
  "thiserror",
+ "uuid",
 ]
 
 [[package]]
