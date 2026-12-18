@@ -97,6 +97,13 @@ flowchart LR
      - разрешённые платёжные режимы (`PaymentIntent`, `SpendingAllowance`, `Hold`), лимиты и статус верификации.
    - Ведение таблицы `idempotency_keys` (TTL `24–72 ч`) для всех платёжных операций.
 
+### 3.1. Подписка поддержки хостинга (`Entitlements`, без Pay-to-Win)
+Поскольку проект распространяется под GNU AGPLv3, а инфраструктура требует оплаты хостинга, реальная подписка поддержки (Boosty / Tribute / ЮKassa / Stripe) **строго отделена** от внутриигровой `trading::Subscription`:
+- Биллинг и приём реальных платежей живут на **Auth-сервере** (или в отдельном billing-сервисе рядом с ним), чтобы `microcore` не зависел от платёжного провайдера.
+- В `microcore` приходят только флаги прав **`Entitlements`** внутри JWT (единые для банка и будущей бюрократической платформы): `BetaAccess`, `CustomWalletThemes`, `AnalyticsExport`, `PriceAndRiskAlerts`, `ExtendedWalletSlots`, `HighApiRateLimit`, `ExtendedWebhookLogs`.
+- **Запрет Pay-to-Win:** `Entitlements` никогда не влияют на налоги государств (`TaxPolicy`), комиссии AMM-пулов (`LiquidityPool`), роялти (`Copyright`), ренту (`ResourceNode`) или эмиссию валют.
+- Для self-hosted форков проверка лимитов (`max_wallets`, rate limits) может быть глобально отключена настройкой окружения.
+
 ---
 
 ## 4. База данных: транзакции, статистика и поиск (PostgreSQL)
