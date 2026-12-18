@@ -91,12 +91,39 @@ RS версия отличается тем, что это ядро банка, 
 # Опционально: войти в Nix dev-окружение (из flake.nix)
 nix develop
 
-# Прогнать все тесты workspace
+# Прогнать все unit и application тесты workspace
 cargo test --workspace
+
+# Прогнать live-интеграционные тесты против PostgreSQL (требуется DATABASE_URL)
+DATABASE_URL=postgres://membank:pass@127.0.0.1:5432/membank \
+  cargo test --package membank-data --test pg_integration -- --ignored --test-threads=1
+DATABASE_URL=postgres://membank:pass@127.0.0.1:5432/membank \
+  cargo test --package membank-api --test api_pg_integration -- --ignored --test-threads=1
 
 # Проверить код линтером Clippy
 cargo clippy --workspace --all-targets -- -D warnings
 ```
+
+## Переменные окружения
+
+Шаблон с комментариями лежит в [`.env.example`](.env.example).
+
+### Обязательные
+
+| Переменная | Сервисы | Описание |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | `membank-api`, `membank-worker`, PG-тесты | Строка подключения к PostgreSQL (`postgres://user:pass@host:5432/membank`). |
+
+### Необязательные
+
+| Переменная | Сервисы | По умолчанию | Описание |
+| :--- | :--- | :--- | :--- |
+| `RUST_LOG` | `membank-api`, `membank-worker` | `membank_api=info,tower_http=info` / `membank_worker=info` | Фильтр уровней логирования `tracing`. |
+| `BIND_ADDR` | `membank-api` | `0.0.0.0:8080` | Адрес и порт HTTP/GraphQL-сервера. |
+| `RUN_MIGRATIONS` | `membank-api` | `false` | Применять ли SQL-миграции при старте API (в проде предпочтительнее отдельный `membank-worker migrate`). |
+| `ENABLE_GRAPHIQL` | `membank-api` | `true` | Включает GraphiQL на `GET /graphql` (в проде лучше `false`). |
+| `ALLOW_DEV_AUTH` | `membank-api` | `false` | **Только dev:** разрешает заголовки `X-Dev-Account-Id`, `X-Dev-Admin-Role`, `X-Dev-App-Id` вместо JWT. В проде строго `false`. |
+| `ALLOW_HTTP_WEBHOOKS_DEV` | `membank-worker` | `false` | **Только dev:** разрешает отправку вебхуков на `http://` (по умолчанию только `https://` + защита от SSRF). |
 
 ## Спасибы:
 
