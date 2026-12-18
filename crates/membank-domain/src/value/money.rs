@@ -1,25 +1,33 @@
-use std::ops::{
-  Add,
-  AddAssign,
-  Div,
-  Mul,
-  Sub,
-  SubAssign,
-};
+use std::fmt::Display;
 
 use rust_decimal::Decimal;
+use serde::{
+  Deserialize,
+  Serialize,
+};
 use thiserror::Error;
 
 use crate::value::currency_code::CurrencyCode;
 
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Clone, PartialEq, Eq)]
 pub enum MoneyError
 {
-  #[error("Operation with different currencies")]
-  CurrencyDifference,
+  #[error("Currency mismatch: expected {expected}, got {actual}")]
+  CurrencyMismatch
+  {
+    expected: CurrencyCode, actual: CurrencyCode
+  },
+  #[error("Amount must be positive, got {0}")]
+  MustBePositive(Decimal),
+  #[error("Amount cannot be negative, got {0}")]
+  CannotBeNegative(Decimal),
+  #[error("Division by zero")]
+  DivisionByZero,
+  #[error("Arithmetic overflow")]
+  Overflow,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Money
 {
   pub amount: Decimal,
@@ -34,84 +42,87 @@ impl Money
            currency_code }
   }
 
+  pub fn new_positive(amount: Decimal, currency_code: CurrencyCode) -> Result<Self, MoneyError>
+  {
+    if amount <= Decimal::ZERO
+    {
+      return Err(MoneyError::MustBePositive(amount));
+    }
+    Ok(Self::new(amount, currency_code))
+  }
+
+  pub fn new_non_negative(amount: Decimal, currency_code: CurrencyCode) -> Result<Self, MoneyError>
+  {
+    if amount < Decimal::ZERO
+    {
+      return Err(MoneyError::CannotBeNegative(amount));
+    }
+    Ok(Self::new(amount, currency_code))
+  }
+
   pub fn zero(currency_code: CurrencyCode) -> Self
   {
     Self { amount: Decimal::ZERO,
            currency_code }
   }
 
-  pub fn try_add(self, other: Self) -> Result<Self, MoneyError>
+  pub fn is_zero(&self) -> bool { self.amount.is_zero() }
+
+  pub fn is_positive(&self) -> bool { self.amount > Decimal::ZERO }
+
+  pub fn is_negative(&self) -> bool { self.amount < Decimal::ZERO }
+
+  pub fn ensure_same_currency(&self, other: &CurrencyCode) -> Result<(), MoneyError>
   {
-    if self.currency_code != other.currency_code
+    if &self.currency_code != other
     {
-      return Err(MoneyError::CurrencyDifference);
+      return Err(MoneyError::CurrencyMismatch { expected: self.currency_code.clone(),
+                                                actual: other.clone() });
     }
-    Ok(Self::new(self.amount + other.amount, self.currency_code))
+    Ok(())
   }
-}
 
-impl Add for Money
-{
-  type Output = Self;
-
-  fn add(self, rhs: Self) -> Self::Output
+  pub fn try_add(&self, other: &Self) -> Result<Self, MoneyError>
   {
-    assert_eq!(self.currency_code, rhs.currency_code,
-               "Operation with different currencies");
-    Self::new(self.amount + rhs.amount, self.currency_code)
+    self.ensure_same_currency(&other.currency_code)?;
+    let sum = self.amount
+                  .checked_add(other.amount)
+                  .ok_or(MoneyError::Overflow)?;
+    Ok(Self::new(sum, self.currency_code.clone()))
   }
-}
 
-impl AddAssign for Money
-{
-  fn add_assign(&mut self, rhs: Self)
+  pub fn try_sub(&self, other: &Self) -> Result<Self, MoneyError>
   {
-    assert_eq!(self.currency_code, rhs.currency_code,
-               "Operation with different currencies");
-    *self = Self { amount: self.amount + rhs.amount,
-                   currency_code: self.currency_code.clone() }
+    self.ensure_same_currency(&other.currency_code)?;
+    let diff = self.amount
+                   .checked_sub(other.amount)
+                   .ok_or(MoneyError::Overflow)?;
+    Ok(Self::new(diff, self.currency_code.clone()))
   }
-}
 
-impl Sub for Money
-{
-  type Output = Self;
-
-  fn sub(self, rhs: Self) -> Self::Output
+  pub fn try_mul(&self, factor: Decimal) -> Result<Self, MoneyError>
   {
-    assert_eq!(self.currency_code, rhs.currency_code,
-               "Operation with different currencies");
-    Self::new(self.amount - rhs.amount, self.currency_code)
+    let product = self.amount.checked_mul(factor).ok_or(MoneyError::Overflow)?;
+    Ok(Self::new(product, self.currency_code.clone()))
   }
-}
 
-impl SubAssign for Money
-{
-  fn sub_assign(&mut self, rhs: Self)
+  pub fn try_div(&self, divisor: Decimal) -> Result<Self, MoneyError>
   {
-    assert_eq!(self.currency_code, rhs.currency_code,
-               "Operation with different currencies");
-    *self = Self { amount: self.amount - rhs.amount,
-                   currency_code: self.currency_code.clone() }
+    if divisor.is_zero()
+    {
+      return Err(MoneyError::DivisionByZero);
+    }
+    let quotient = self.amount
+                       .checked_div(divisor)
+                       .ok_or(MoneyError::Overflow)?;
+    Ok(Self::new(quotient, self.currency_code.clone()))
   }
 }
 
-impl Mul<Decimal> for Money
-{
-  type Output = Self;
-  fn mul(self, rhs: Decimal) -> Self::Output { Self::new(self.amount * rhs, self.currency_code) }
-}
-
-impl Div<Decimal> for Money
-{
-  type Output = Self;
-  fn div(self, rhs: Decimal) -> Self::Output { Self::new(self.amount / rhs, self.currency_code) }
-}
-
-impl std::fmt::Display for Money
+impl Display for Money
 {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
   {
-    write!(f, "{} (currency {})", self.amount, self.currency_code)
+    write!(f, "{} {}", self.amount, self.currency_code)
   }
 }

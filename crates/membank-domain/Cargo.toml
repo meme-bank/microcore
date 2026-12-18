@@ -4,11 +4,9 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-uuid = { version = "1.23.1", features = ["v7"] }
-thiserror = "2.0.18"
-chrono = { version = "0.4.44", features = ["serde"] }
-rust_decimal = { version = "1.42.0", features = ["serde"] }
-membank-utils = { path = "../membank-utils" }
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = { version = "1.0.149" }
-anyhow = "1.0.102"
+chrono.workspace = true
+membank-utils.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true

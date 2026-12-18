@@ -10,7 +10,9 @@ use serde::{
 use thiserror::Error;
 use uuid::Uuid;
 
-#[derive(Error, Debug)]
+use crate::value::account_id::AccountId;
+
+#[derive(Error, Debug, Clone, PartialEq, Eq)]
 pub enum PhotoError
 {
   #[error("Photo is uploaded at {uploaded_at}")]
@@ -20,7 +22,7 @@ pub enum PhotoError
   },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct PhotoId(pub Uuid);
 
 impl PhotoId
@@ -28,9 +30,9 @@ impl PhotoId
   pub fn to_url(&self, base_url: &str) -> String { format!("{}/{}.webp", base_url, self.0) }
 }
 
-impl Into<Uuid> for PhotoId
+impl From<PhotoId> for Uuid
 {
-  fn into(self) -> Uuid { self.0 }
+  fn from(value: PhotoId) -> Self { value.0 }
 }
 
 impl From<Uuid> for PhotoId
@@ -38,7 +40,7 @@ impl From<Uuid> for PhotoId
   fn from(uuid: Uuid) -> Self { Self(uuid) }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum PhotoType
 {
   Item,    // 512x512 (1/1)
@@ -48,6 +50,7 @@ pub enum PhotoType
   Unknown, // Any other size or type
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum UploadState
 {
   Requested
@@ -63,7 +66,7 @@ pub enum UploadState
   },
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PhotoMetadata
 {
   pub width: i32,
@@ -81,11 +84,11 @@ impl PhotoMetadata
   }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Photo
 {
-  // Уникальный идентификатор для каждой фотографии, генерируется при запросе загрузки (также является частью URL для загрузки и доступа к фото)
   pub id: PhotoId,
-  pub owner_id: i32,
+  pub owner_id: AccountId,
   pub photo_type: PhotoType,
   pub upload: UploadState,
 }
@@ -93,7 +96,7 @@ pub struct Photo
 impl Photo
 {
   /// Запросить загрузку фото. Возвращает сущность с уникальным ID и типом, но без метаданных.
-  pub fn request_upload(owner_id: i32, photo_type: PhotoType) -> Self
+  pub fn request_upload(owner_id: AccountId, photo_type: PhotoType) -> Self
   {
     let uuid_with_utc = uuid_v7_with_utc_gen();
 
@@ -103,7 +106,7 @@ impl Photo
            upload: UploadState::Requested { requested_at: uuid_with_utc.1 } }
   }
 
-  /// Завершить загрузку фото, заполнив метаданные. Это должно вызываться после успешного анализа загруженного файла.
+  /// Завершить загрузку фото, заполнив метаданные.
   pub fn complete_upload(&mut self, metadata: PhotoMetadata) -> Result<(), PhotoError>
   {
     match self.upload

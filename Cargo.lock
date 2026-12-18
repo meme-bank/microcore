@@ -341,10 +341,29 @@ checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 [[package]]
 name = "membank-api"
 version = "0.1.0"
+dependencies = [
+ "membank-application",
+ "membank-data",
+ "membank-datatransferobjects",
+ "membank-domain",
+]
+
+[[package]]
+name = "membank-application"
+version = "0.1.0"
+dependencies = [
+ "membank-domain",
+ "membank-utils",
+ "thiserror",
+]
 
 [[package]]
 name = "membank-data"
 version = "0.1.0"
+dependencies = [
+ "membank-application",
+ "membank-domain",
+]
 
 [[package]]
 name = "membank-datatransferobjects"
@@ -359,12 +378,10 @@ dependencies = [
 name = "membank-domain"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "chrono",
  "membank-utils",
  "rust_decimal",
  "serde",
- "serde_json",
  "thiserror",
  "uuid",
 ]
@@ -375,6 +392,14 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "uuid",
+]
+
+[[package]]
+name = "membank-worker"
+version = "0.1.0"
+dependencies = [
+ "membank-application",
+ "membank-domain",
 ]
 
 [[package]]
@@ -770,6 +795,7 @@ checksum = "bf3923a6f5c4c6382e0b653c4117f48d631ea17f38ed86e2a828e6f7412f5239"
 dependencies = [
  "getrandom 0.4.2",
  "js-sys",
+ "serde_core",
  "wasm-bindgen",
 ]
 

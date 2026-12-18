@@ -3,37 +3,37 @@ use chrono::{
   Utc,
 };
 use membank_utils::uuid_v7::uuid_v7_with_utc_gen;
+use serde::{
+  Deserialize,
+  Serialize,
+};
 use thiserror::Error;
-use uuid::Uuid;
 
+pub use crate::value::asset::BlueprintId;
 use crate::{
   entity::core::photo::PhotoId,
-  value::quantity::QuantityType,
+  value::{
+    account_id::AccountId,
+    asset::{
+      AssetId,
+      Exchangeable,
+    },
+    quantity::QuantityType,
+  },
 };
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct BlueprintId(Uuid);
-
-impl From<Uuid> for BlueprintId
-{
-  fn from(value: Uuid) -> Self { Self(value) }
-}
-
-impl Into<Uuid> for BlueprintId
-{
-  fn into(self) -> Uuid { self.0 }
-}
 
 // АВТОРСКОЕ ПРАВО
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Copyright
 {
-  pub owner_id: i32,
-  pub authorized_accounts: Vec<i32>,
+  pub owner_id: AccountId,
+  pub authorized_accounts: Vec<AccountId>,
   pub registered_at: DateTime<Utc>,
   pub expires_at: Option<DateTime<Utc>>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BlueprintRegulation
 {
   OpenRecipe,
@@ -42,34 +42,37 @@ pub enum BlueprintRegulation
 
 // КРАФТИНГ
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CraftStation
 {
   pub max_health: i32,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingredient
 {
-  pub blueprint_id: BlueprintId, // На какой предмет ссылаемся
-  pub amount: QuantityType,      // Сколько штук/килограмм/литров нужно
+  pub blueprint_id: BlueprintId,
+  pub amount: QuantityType,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CraftInfo
 {
-  pub crafting_station_id: Option<BlueprintId>, // На какой станции крафтится (например, ID Верстака)
-  pub station_wear: i32,                        // Насколько изнашивается станция
-  pub crafting_time: i32,                       // Время крафта в секундах
-  pub recipe: Vec<Ingredient>,                  // Список ингредиентов
+  pub crafting_station_id: Option<BlueprintId>,
+  pub station_wear: i32,
+  pub crafting_time: i32,
+  pub recipe: Vec<Ingredient>,
 }
 
 // ПРЕДМЕТ
 
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Clone, PartialEq, Eq)]
 pub enum BlueprintError
 {
   #[error("Только владелец авторских прав ({owner}) может выдать доступ")]
   NotAnOwner
   {
-    owner: i32
+    owner: AccountId
   },
   #[error("Рецепт является открытым, управление авторскими правами недоступно")]
   RecipeIsOpen,
@@ -79,43 +82,25 @@ pub enum BlueprintError
   SelfReferencingIngredient,
 }
 
-/// Сущность, представляющая предмет, который может быть скрафчен или продан. Содержит информацию о его свойствах, рецепте и регулировании использования.
+/// Сущность, представляющая чертёж/тип предмета, который может быть добыт, скрафчен или обменян.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BlueprintItem
 {
-  /// Уникальный идентификатор предмета, генерируется при создании. Используется для ссылок в рецептах и инвентаре.
   pub id: BlueprintId,
-
-  /// Название предмета, например "Меч из Млечного Пути"
   pub name: String,
-
-  /// Описание предмета, может содержать информацию о его свойствах, истории и т.д.
   pub description: String,
-
-  /// Идентификатор фотографии, которая служит иконкой предмета. Ссылается на сущность Photo в системе.
   pub photo_id: PhotoId,
-
-  /// Дата и время создания предмета, устанавливается при генерации UUIDv7.
   pub created_at: DateTime<Utc>,
-
-  /// Базовая единица измерения для этого предмета. Например, для "Меча" это может быть "1 штука", а для "Зелья" - "100 мл".
   pub base_measured: QuantityType,
-
-  /// Регулирование использования рецепта. Открытые рецепты доступны всем, а защищенные требуют наличия прав.
   pub regulation: BlueprintRegulation,
-
-  /// Свойства, связанные с крафтингом. Если None, то предмет не может быть использован в рецептах и не имеет свойств станции.
   pub station_properties: Option<CraftStation>,
-
-  /// Информация о крафте, включая необходимые ингредиенты и время. Если None, то предмет не может быть скрафчен.
   pub craft_info: Option<CraftInfo>,
-
-  /// Редкость предмета, от 0 до 255, где 0 - обычный предмет, а 255 - легендарный. Это может влиять на его стоимость, шанс выпадения и т.д.
   pub rarity: u8,
 }
 
 impl BlueprintItem
 {
-  /// Создать новый предмет. По умолчанию, рецепт будет открытым, без информации о крафте и без свойств станции.
+  /// Создать новый предмет. По умолчанию рецепт открытый, без крафта и без свойств станции.
   pub fn new(name: String,
              description: String,
              photo_id: PhotoId,
@@ -136,24 +121,27 @@ impl BlueprintItem
            rarity: 0 }
   }
 
-  /// Проверить, может ли пользователь использовать этот рецепт (для крафта или продажи).
-  /// Открытые рецепты доступны всем, а для защищенных проверяется наличие прав.
-  pub fn is_usable_by(&self, user_id: i32) -> bool
+  /// Проверить, может ли субъект использовать этот рецепт с учётом срока действия патента.
+  pub fn is_usable_by(&self, account_id: AccountId, now: DateTime<Utc>) -> bool
   {
     match &self.regulation
     {
       BlueprintRegulation::OpenRecipe => true,
       BlueprintRegulation::Copyrighted(copyright) =>
       {
-        copyright.owner_id == user_id || copyright.authorized_accounts.contains(&user_id)
+        if copyright.expires_at.is_some_and(|exp| now >= exp)
+        {
+          return true;
+        }
+        copyright.owner_id == account_id || copyright.authorized_accounts.contains(&account_id)
       }
     }
   }
 
-  /// Выдать право использовать рецепт другому пользователю. Доступно только для защищенных рецептов и только владельцу прав.
+  /// Выдать право использовать рецепт другому субъекту.
   pub fn grant_copyright(&mut self,
-                         manager_id: i32,
-                         target_user_id: i32)
+                         manager_id: AccountId,
+                         target_account_id: AccountId)
                          -> Result<(), BlueprintError>
   {
     match &mut self.regulation
@@ -165,16 +153,16 @@ impl BlueprintItem
         {
           return Err(BlueprintError::NotAnOwner { owner: copyright.owner_id });
         }
-        if !copyright.authorized_accounts.contains(&target_user_id)
+        if !copyright.authorized_accounts.contains(&target_account_id)
         {
-          copyright.authorized_accounts.push(target_user_id);
+          copyright.authorized_accounts.push(target_account_id);
         }
         Ok(())
       }
     }
   }
 
-  /// Добавить или обновить ингредиент в рецепте. Если рецепт еще не существует, он будет создан. Доступно только для предметов с рецептом.
+  /// Добавить или обновить ингредиент в рецепте.
   pub fn add_ingredient(&mut self,
                         ingredient_id: BlueprintId,
                         amount: QuantityType)
@@ -209,5 +197,19 @@ impl BlueprintItem
     }
 
     Ok(())
+  }
+}
+
+impl Exchangeable for BlueprintItem
+{
+  fn asset_id(&self) -> AssetId { AssetId::Blueprint(self.id) }
+
+  /// Станции с прочностью (`station_properties: Some`) являются уникальными экземплярами (`NonFungible`).
+  fn is_fungible(&self) -> bool { self.station_properties.is_none() }
+
+  fn is_divisible(&self) -> bool
+  {
+    matches!(self.base_measured,
+             QuantityType::Weight(_) | QuantityType::Volume(_))
   }
 }

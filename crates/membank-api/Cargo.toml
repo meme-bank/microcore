@@ -4,3 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+membank-application.workspace = true
+membank-data.workspace = true
+membank-datatransferobjects.workspace = true
+membank-domain.workspace = true

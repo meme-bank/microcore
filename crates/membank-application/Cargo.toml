@@ -1,0 +1,9 @@
+[package]
+name = "membank-application"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+membank-domain.workspace = true
+membank-utils.workspace = true
+thiserror.workspace = true

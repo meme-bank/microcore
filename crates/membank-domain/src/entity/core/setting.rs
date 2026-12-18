@@ -2,16 +2,24 @@ use chrono::{
   DateTime,
   Utc,
 };
+use rust_decimal::Decimal;
+use serde::{
+  Deserialize,
+  Serialize,
+};
 
-#[derive(Debug, Clone, PartialEq)]
+use crate::value::account_id::AccountId;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SettingValue
 {
   Boolean(bool),
   String(String),
-  Integer(i32),
-  Decimal(f64),
+  Integer(i64),
+  Decimal(Decimal),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Setting
 {
   pub key: String,
@@ -20,16 +28,16 @@ pub struct Setting
 
   pub created_at: DateTime<Utc>,
   pub changed_at: DateTime<Utc>,
-  pub changed_by_id: Option<i32>,
+  pub changed_by_id: Option<AccountId>,
 }
 
 impl Setting
 {
-  /// Создать новую настройку. Ключ должен быть уникальным, а значение не должно быть null.
+  /// Создать новую настройку. Ключ должен быть уникальным.
   pub fn new(key: String,
              value: SettingValue,
              display_name: Option<String>,
-             changed_by_id: Option<i32>)
+             changed_by_id: Option<AccountId>)
              -> Self
   {
     let now = Utc::now();
@@ -41,8 +49,8 @@ impl Setting
            changed_by_id }
   }
 
-  /// Обновить значение настройки. Если новое значение такое же, то ничего не происходит.
-  pub fn set_value(&mut self, new_value: SettingValue, changer_id: Option<i32>)
+  /// Обновить значение настройки. Если новое значение такое же, ничего не происходит.
+  pub fn set_value(&mut self, new_value: SettingValue, changer_id: Option<AccountId>)
   {
     if self.value == new_value
     {

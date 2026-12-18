@@ -10,9 +10,15 @@ use serde::{
 };
 use uuid::Uuid;
 
-use crate::value::money::Money;
+use crate::{
+  entity::economic::wallet::WalletId,
+  value::{
+    account_id::AppClientId,
+    money::Money,
+  },
+};
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum TransferNoteType
 {
   Personal,
@@ -20,27 +26,38 @@ pub enum TransferNoteType
   Tax,
   Emission,
   Subscription,
+  PaymentIntent,
+  DelegatedDebit,
+  Royalty,
+  Dividend,
+  Interest,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TransferNote
 {
   pub id: Uuid,
   pub note_type: TransferNoteType,
-  pub sender_id: Uuid,   // Wallet ID
-  pub receiver_id: Uuid, // Wallet ID
+  pub sender_id: WalletId,
+  pub receiver_id: WalletId,
   pub amount: Money,
   pub exchange_rate_at_transfer: Decimal,
+  pub initiated_by_app_id: Option<AppClientId>,
+  pub reference_id: Option<Uuid>,
   pub noted_at: DateTime<Utc>,
   pub description: Option<String>,
 }
 
 impl TransferNote
 {
-  pub fn new(sender_id: Uuid,
-             receiver_id: Uuid,
+  #[allow(clippy::too_many_arguments)]
+  pub fn new(sender_id: WalletId,
+             receiver_id: WalletId,
              amount: Money,
              current_rate: Decimal,
              note_type: TransferNoteType,
+             initiated_by_app_id: Option<AppClientId>,
+             reference_id: Option<Uuid>,
              description: Option<String>)
              -> Self
   {
@@ -52,6 +69,8 @@ impl TransferNote
            receiver_id,
            amount,
            exchange_rate_at_transfer: current_rate,
+           initiated_by_app_id,
+           reference_id,
            noted_at: uuid_with_utc.1,
            description }
   }
