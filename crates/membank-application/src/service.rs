@@ -1,6 +1,9 @@
 pub mod crafting_service;
 pub mod exchange_service;
+pub mod finance_service;
 pub mod payment_service;
+pub mod tick_service;
+pub mod trade_service;
 pub mod transfer_service;
 
 use std::collections::BTreeMap;

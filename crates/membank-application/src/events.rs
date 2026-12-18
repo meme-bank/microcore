@@ -15,7 +15,15 @@ use membank_domain::{
       liquidity_pool::PoolId,
       order_book::MarketPair,
     },
-    trading::craft_job::CraftJobId,
+    finance::{
+      deposit::DepositId,
+      loan::LoanId,
+    },
+    trading::{
+      craft_job::CraftJobId,
+      service_contract::ServiceContractId,
+      subscription::SubscriptionId,
+    },
   },
   value::{
     account_id::{
@@ -26,6 +34,7 @@ use membank_domain::{
       AssetId,
       AssetLot,
       BlueprintId,
+      SecurityId,
     },
     currency_code::CurrencyCode,
     money::Money,
@@ -109,6 +118,43 @@ pub enum OutboxEventKind
     producer_id: AccountId,
     blueprint_id: BlueprintId,
     batch_count: u32,
+  },
+  ServiceContractCompleted
+  {
+    contract_id: ServiceContractId,
+    client_id: AccountId,
+    contractor_id: AccountId,
+  },
+  SubscriptionPaused
+  {
+    subscription_id: SubscriptionId,
+    payer_id: AccountId,
+    payee_id: AccountId,
+  },
+  BankInsolvencyDeclared
+  {
+    bank_id: AccountId,
+    triggering_deposit_id: DepositId,
+  },
+  LoanLiquidated
+  {
+    loan_id: LoanId,
+    borrower_id: AccountId,
+    lender_id: AccountId,
+    seized_hold_id: HoldId,
+  },
+  LoanDefaulted
+  {
+    loan_id: LoanId,
+    borrower_id: AccountId,
+    lender_id: AccountId,
+  },
+  DividendsDistributed
+  {
+    security_id: SecurityId,
+    issuer_org_id: AccountId,
+    total_gross: Money,
+    shareholders_count: usize,
   },
 }
 

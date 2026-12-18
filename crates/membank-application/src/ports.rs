@@ -34,12 +34,36 @@ use membank_domain::{
         LiquidityPool,
         PoolId,
       },
+      listing::{
+        Listing,
+        ListingId,
+      },
       order_book::{
         MarketPair,
         OrderBook,
       },
     },
-    macro_econ::analytics::MarketCandle,
+    finance::{
+      bank::BankProfile,
+      deposit::{
+        Deposit,
+        DepositId,
+      },
+      loan::{
+        CreditScore,
+        Loan,
+        LoanId,
+      },
+      security::EquityShare,
+    },
+    macro_econ::{
+      analytics::{
+        AccountNetWorthSnapshot,
+        MarketCandle,
+      },
+      demographics::StateDemographics,
+      snapshot::MacroSnapshot,
+    },
     trading::{
       blueprint_item::BlueprintItem,
       craft_job::{
@@ -48,6 +72,18 @@ use membank_domain::{
       },
       inventory_item::InventoryItem,
       item_instance::ItemInstance,
+      resource_node::{
+        ResourceNode,
+        ResourceNodeId,
+      },
+      service_contract::{
+        ServiceContract,
+        ServiceContractId,
+      },
+      subscription::{
+        Subscription,
+        SubscriptionId,
+      },
     },
   },
   value::{
@@ -58,6 +94,7 @@ use membank_domain::{
     asset::{
       BlueprintId,
       ItemInstanceId,
+      SecurityId,
     },
     currency_code::CurrencyCode,
   },
@@ -194,7 +231,7 @@ pub trait TransactionContext: Send
                     jurisdiction_id: AccountId)
                     -> impl Future<Output = Result<Option<TaxPolicy>, AppError>> + Send;
 
-  // --- Обмен: AMM, стакан, свечи ---
+  // --- Обмен: AMM, стакан, витрины, свечи ---
 
   fn get_liquidity_pool(&mut self,
                         id: PoolId)
@@ -212,11 +249,19 @@ pub trait TransactionContext: Send
                      book: &OrderBook)
                      -> impl Future<Output = Result<(), AppError>> + Send;
 
+  fn get_listing(&mut self,
+                 id: ListingId)
+                 -> impl Future<Output = Result<Option<Listing>, AppError>> + Send;
+
+  fn save_listing(&mut self,
+                  listing: &Listing)
+                  -> impl Future<Output = Result<(), AppError>> + Send;
+
   fn upsert_candle(&mut self,
                    candle: &MarketCandle)
                    -> impl Future<Output = Result<(), AppError>> + Send;
 
-  // --- Реальный сектор: чертежи, склад, станции, задачи крафта ---
+  // --- Реальный сектор: чертежи, склад, станции, крафт, добыча, услуги, подписки ---
 
   fn get_blueprint(&mut self,
                    id: BlueprintId)
@@ -246,6 +291,89 @@ pub trait TransactionContext: Send
   fn save_craft_job(&mut self,
                     job: &CraftJob)
                     -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_resource_node(&mut self,
+                       id: ResourceNodeId)
+                       -> impl Future<Output = Result<Option<ResourceNode>, AppError>> + Send;
+
+  fn save_resource_node(&mut self,
+                        node: &ResourceNode)
+                        -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_service_contract(&mut self,
+                          id: ServiceContractId)
+                          -> impl Future<Output = Result<Option<ServiceContract>, AppError>> + Send;
+
+  fn save_service_contract(&mut self,
+                           contract: &ServiceContract)
+                           -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_subscription(&mut self,
+                      id: SubscriptionId)
+                      -> impl Future<Output = Result<Option<Subscription>, AppError>> + Send;
+
+  fn save_subscription(&mut self,
+                       sub: &Subscription)
+                       -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Финансовый сектор: банки, депозиты, кредиты, скоринг, акции ---
+
+  fn get_bank_profile(&mut self,
+                      organization_id: AccountId)
+                      -> impl Future<Output = Result<Option<BankProfile>, AppError>> + Send;
+
+  fn save_bank_profile(&mut self,
+                       bank: &BankProfile)
+                       -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_deposit(&mut self,
+                 id: DepositId)
+                 -> impl Future<Output = Result<Option<Deposit>, AppError>> + Send;
+
+  fn save_deposit(&mut self,
+                  deposit: &Deposit)
+                  -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_loan(&mut self,
+              id: LoanId)
+              -> impl Future<Output = Result<Option<Loan>, AppError>> + Send;
+
+  fn save_loan(&mut self, loan: &Loan) -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_credit_score(&mut self,
+                      account_id: AccountId)
+                      -> impl Future<Output = Result<Option<CreditScore>, AppError>> + Send;
+
+  fn save_credit_score(&mut self,
+                       account_id: AccountId,
+                       score: CreditScore)
+                       -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn get_equity_share(&mut self,
+                      id: SecurityId)
+                      -> impl Future<Output = Result<Option<EquityShare>, AppError>> + Send;
+
+  fn save_equity_share(&mut self,
+                       share: &EquityShare)
+                       -> impl Future<Output = Result<(), AppError>> + Send;
+
+  // --- Макроэкономика и статистика ---
+
+  fn get_state_demographics(&mut self,
+                            state_id: AccountId)
+                            -> impl Future<Output = Result<Option<StateDemographics>, AppError>> + Send;
+
+  fn save_state_demographics(&mut self,
+                             demographics: &StateDemographics)
+                             -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn save_macro_snapshot(&mut self,
+                         snapshot: &MacroSnapshot)
+                         -> impl Future<Output = Result<(), AppError>> + Send;
+
+  fn save_net_worth_snapshot(&mut self,
+                             snapshot: &AccountNetWorthSnapshot)
+                             -> impl Future<Output = Result<(), AppError>> + Send;
 
   // --- Transactional Outbox ---
 
