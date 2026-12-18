@@ -21,15 +21,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install stable Rust + clippy
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-
       - name: Install nightly rustfmt (matches flake.nix / rustfmt.toml)
         uses: dtolnay/rust-toolchain@nightly
         with:
           components: rustfmt
+
+      - name: Install stable Rust + clippy (default toolchain)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
