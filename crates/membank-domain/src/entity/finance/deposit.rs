@@ -58,11 +58,11 @@ pub enum DepositStatus
   Active,
   Closed
   {
-    closed_at: DateTime<Utc>
+    closed_at: DateTime<Utc>,
   },
   Defaulted
   {
-    defaulted_at: DateTime<Utc>
+    defaulted_at: DateTime<Utc>,
   },
 }
 
@@ -169,7 +169,8 @@ impl Deposit
     {
       return Err(DepositError::NotActive(self.id));
     }
-    if self.last_tick_game_month.is_some_and(|m| m >= game_month_id)
+    if self.last_tick_game_month
+           .is_some_and(|m| m >= game_month_id)
     {
       return Err(DepositError::DuplicateMonthlyTick(game_month_id));
     }
@@ -202,7 +203,9 @@ impl Deposit
 
     let penalty_amount = match (self.kind, self.matures_at)
     {
-      (DepositKind::Term { early_withdrawal_penalty_bps, .. }, Some(matures_at))
+      (DepositKind::Term { early_withdrawal_penalty_bps,
+                           .. },
+       Some(matures_at))
         if now < matures_at =>
       {
         early_withdrawal_penalty_bps.apply_to(self.accrued_interest.amount)?

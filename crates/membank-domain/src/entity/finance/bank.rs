@@ -23,11 +23,11 @@ pub enum BankStatus
   Active,
   Suspended
   {
-    suspended_at: DateTime<Utc>
+    suspended_at: DateTime<Utc>,
   },
   Insolvent
   {
-    declared_at: DateTime<Utc>
+    declared_at: DateTime<Utc>,
   },
 }
 
@@ -43,7 +43,8 @@ pub enum BankError
   #[error("Withdrawal {requested} exceeds bank deposits {total_deposits}")]
   InsufficientDeposits
   {
-    requested: Decimal, total_deposits: Decimal
+    requested: Decimal,
+    total_deposits: Decimal,
   },
   #[error("Rate calculation error: {0}")]
   Rate(#[from] RateError),

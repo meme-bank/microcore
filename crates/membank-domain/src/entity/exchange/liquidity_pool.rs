@@ -56,12 +56,14 @@ pub enum PoolError
   #[error("Insufficient LP shares: available {available}, requested {requested}")]
   InsufficientLpShares
   {
-    available: Decimal, requested: Decimal
+    available: Decimal,
+    requested: Decimal,
   },
   #[error("Output amount {actual_out} is below slippage floor {min_amount_out}")]
   SlippageExceeded
   {
-    actual_out: Decimal, min_amount_out: Decimal
+    actual_out: Decimal,
+    min_amount_out: Decimal,
   },
   #[error("Swap output rounds to zero")]
   ZeroOutput,
@@ -110,7 +112,14 @@ fn decimal_sqrt(value: Decimal) -> Result<Decimal, PoolError>
   }
 
   let two = Decimal::from(2);
-  let mut guess = if value > Decimal::ONE { value / two } else { Decimal::ONE };
+  let mut guess = if value > Decimal::ONE
+  {
+    value / two
+  }
+  else
+  {
+    Decimal::ONE
+  };
 
   for _ in 0..40
   {
@@ -128,10 +137,7 @@ fn decimal_sqrt(value: Decimal) -> Result<Decimal, PoolError>
 impl LiquidityPool
 {
   /// Создать пустой пул ликвидности (например, с комиссией `30 bps = 0.3%`).
-  pub fn new(asset_a: AssetId,
-             asset_b: AssetId,
-             fee_bps: BasisPoints)
-             -> Result<Self, PoolError>
+  pub fn new(asset_a: AssetId, asset_b: AssetId, fee_bps: BasisPoints) -> Result<Self, PoolError>
   {
     if !asset_a.is_fungible() || !asset_b.is_fungible()
     {
@@ -331,7 +337,8 @@ impl LiquidityPool
     };
 
     let fee_ratio = self.fee_bps.as_ratio();
-    let fee_amount = amount_in.checked_mul(fee_ratio).ok_or(PoolError::Overflow)?;
+    let fee_amount = amount_in.checked_mul(fee_ratio)
+                              .ok_or(PoolError::Overflow)?;
     let effective_in = amount_in - fee_amount;
 
     let numerator = reserve_out.checked_mul(effective_in)

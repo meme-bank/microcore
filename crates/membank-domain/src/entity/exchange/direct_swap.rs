@@ -45,15 +45,16 @@ pub enum DirectSwapStatus
   Pending,
   Completed
   {
-    completed_at: DateTime<Utc>
+    completed_at: DateTime<Utc>,
   },
   Cancelled
   {
-    cancelled_at: DateTime<Utc>, cancelled_by: AccountId
+    cancelled_at: DateTime<Utc>,
+    cancelled_by: AccountId,
   },
   Expired
   {
-    expired_at: DateTime<Utc>
+    expired_at: DateTime<Utc>,
   },
 }
 
@@ -73,7 +74,8 @@ pub enum DirectSwapError
   #[error("Only counterparty {expected} can accept this swap (got {actual})")]
   NotCounterparty
   {
-    expected: AccountId, actual: AccountId
+    expected: AccountId,
+    actual: AccountId,
   },
   #[error("Only swap participants can cancel this swap")]
   NotParticipant,
@@ -153,7 +155,8 @@ impl DirectSwap
                                                     actual: actor_id });
     }
 
-    let mut entries = Vec::with_capacity((self.proposer_offers.len() + self.counterparty_requests.len()) * 2);
+    let mut entries =
+      Vec::with_capacity((self.proposer_offers.len() + self.counterparty_requests.len()) * 2);
 
     for lot in &self.proposer_offers
     {
@@ -177,10 +180,7 @@ impl DirectSwap
   }
 
   /// Отменить/отклонить оффер (доступно инициатору или контрагенту).
-  pub fn cancel(&mut self,
-                actor_id: AccountId,
-                now: DateTime<Utc>)
-                -> Result<(), DirectSwapError>
+  pub fn cancel(&mut self, actor_id: AccountId, now: DateTime<Utc>) -> Result<(), DirectSwapError>
   {
     if actor_id != self.proposer_id && actor_id != self.counterparty_id
     {

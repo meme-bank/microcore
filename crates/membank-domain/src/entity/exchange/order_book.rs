@@ -359,7 +359,8 @@ impl OrderBook
     };
 
     // Если это лимитный ордер с остатком — ставим в стакан
-    if !incoming.remaining_quantity.is_zero() && matches!(incoming.order_type, OrderType::Limit { .. })
+    if !incoming.remaining_quantity.is_zero()
+       && matches!(incoming.order_type, OrderType::Limit { .. })
     {
       match incoming.side
       {
@@ -375,7 +376,8 @@ impl OrderBook
         }
       }
     }
-    else if matches!(incoming.order_type, OrderType::Market) && !incoming.remaining_quantity.is_zero()
+    else if matches!(incoming.order_type, OrderType::Market)
+              && !incoming.remaining_quantity.is_zero()
     {
       // Неисполненный остаток рыночного ордера в стакане не остаётся
       incoming.status = if executions.is_empty()

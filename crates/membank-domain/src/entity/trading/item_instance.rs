@@ -45,7 +45,8 @@ pub enum ItemInstanceError
   #[error("Station blueprint mismatch: expected {expected:?}, got {actual:?}")]
   WrongBlueprint
   {
-    expected: BlueprintId, actual: BlueprintId
+    expected: BlueprintId,
+    actual: BlueprintId,
   },
   #[error("Insufficient station durability: current {current}, required {required}")]
   InsufficientDurability

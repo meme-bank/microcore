@@ -47,7 +47,7 @@ pub enum AllowanceStatus
   Active,
   Revoked
   {
-    revoked_at: DateTime<Utc>
+    revoked_at: DateTime<Utc>,
   },
 }
 
@@ -61,7 +61,8 @@ pub enum AllowanceError
   #[error("Per-transaction limit ({max_per_tx}) cannot exceed period limit ({max_per_period})")]
   PerTxExceedsPerPeriod
   {
-    max_per_tx: Decimal, max_per_period: Decimal
+    max_per_tx: Decimal,
+    max_per_period: Decimal,
   },
   #[error("Expiration timestamp must be in the future")]
   InvalidExpiration,
@@ -72,14 +73,16 @@ pub enum AllowanceError
   #[error("Currency mismatch: allowance uses {expected}, got {actual}")]
   CurrencyMismatch
   {
-    expected: CurrencyCode, actual: CurrencyCode
+    expected: CurrencyCode,
+    actual: CurrencyCode,
   },
   #[error("Amount must be positive")]
   InvalidAmount,
   #[error("Recipient {actual} is not allowed; allowance restricts transfers to {expected}")]
   RecipientNotAllowed
   {
-    expected: AccountId, actual: AccountId
+    expected: AccountId,
+    actual: AccountId,
   },
   #[error("Amount {requested} exceeds per-transaction limit {limit}")]
   ExceedsPerTxLimit
@@ -89,12 +92,14 @@ pub enum AllowanceError
   #[error("Amount {requested} exceeds remaining period limit {remaining}")]
   ExceedsPeriodLimit
   {
-    requested: Decimal, remaining: Decimal
+    requested: Decimal,
+    remaining: Decimal,
   },
   #[error("Amount {requested} exceeds remaining total cap {remaining}")]
   ExceedsTotalCap
   {
-    requested: Decimal, remaining: Decimal
+    requested: Decimal,
+    remaining: Decimal,
   },
   #[error("This allowance does not permit creating holds")]
   HoldNotPermitted,
@@ -155,14 +160,14 @@ impl SpendingAllowance
                                                          max_per_period });
     }
     if let Some(cap) = total_cap
-      && cap <= Decimal::ZERO
+       && cap <= Decimal::ZERO
     {
       return Err(AllowanceError::InvalidLimits);
     }
 
     let uuid_with_utc = uuid_v7_with_utc_gen();
     if let Some(exp) = expires_at
-      && exp <= uuid_with_utc.1
+       && exp <= uuid_with_utc.1
     {
       return Err(AllowanceError::InvalidExpiration);
     }
@@ -257,7 +262,7 @@ impl SpendingAllowance
     self.validate_common(amount, now)?;
 
     if let Some(expected) = self.allowed_recipient
-      && expected != recipient
+       && expected != recipient
     {
       return Err(AllowanceError::RecipientNotAllowed { expected,
                                                        actual: recipient });

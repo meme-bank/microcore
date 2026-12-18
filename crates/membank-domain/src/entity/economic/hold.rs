@@ -37,35 +37,36 @@ pub enum HoldReason
 {
   OrderBook
   {
-    order_id: Uuid
+    order_id: Uuid,
   },
   DirectSwap
   {
-    swap_id: Uuid
+    swap_id: Uuid,
   },
   ServiceEscrow
   {
-    contract_id: Uuid
+    contract_id: Uuid,
   },
   LoanCollateral
   {
-    loan_id: Uuid
+    loan_id: Uuid,
   },
   BankReserve
   {
-    bank_id: AccountId
+    bank_id: AccountId,
   },
   PaymentIntent
   {
-    intent_id: Uuid
+    intent_id: Uuid,
   },
   DelegatedBotHold
   {
-    app_id: AppClientId, allowance_id: Uuid
+    app_id: AppClientId,
+    allowance_id: Uuid,
   },
   AuctionBid
   {
-    auction_id: Uuid
+    auction_id: Uuid,
   },
   TaxReserve,
 }
@@ -76,15 +77,16 @@ pub enum HoldStatus
   Active,
   Released
   {
-    released_at: DateTime<Utc>
+    released_at: DateTime<Utc>,
   },
   Captured
   {
-    captured_at: DateTime<Utc>, recipient_id: AccountId
+    captured_at: DateTime<Utc>,
+    recipient_id: AccountId,
   },
   Expired
   {
-    expired_at: DateTime<Utc>
+    expired_at: DateTime<Utc>,
   },
 }
 
@@ -122,7 +124,7 @@ impl Hold
   {
     let uuid_with_utc = uuid_v7_with_utc_gen();
     if let Some(exp) = expires_at
-      && exp <= uuid_with_utc.1
+       && exp <= uuid_with_utc.1
     {
       return Err(HoldError::InvalidExpiration);
     }

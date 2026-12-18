@@ -63,7 +63,7 @@ pub enum SubscriptionTickOutcome
   Charged(Money),
   PastDue
   {
-    failed_attempts: u32
+    failed_attempts: u32,
   },
   Paused,
 }
@@ -103,7 +103,8 @@ impl<U, C> TickService<U, C>
 
     let interest = deposit.accrue_monthly_interest(game_month_id)?;
 
-    let mut wallets = lock_wallets_sorted(&mut tx, &[bank_operational_wallet_id, depositor_wallet_id]).await?;
+    let mut wallets =
+      lock_wallets_sorted(&mut tx, &[bank_operational_wallet_id, depositor_wallet_id]).await?;
     let mut bank_w = wallets.remove(&bank_operational_wallet_id)
                             .ok_or(AppError::NotFound("bank operational wallet"))?;
     let mut depositor_w = wallets.remove(&depositor_wallet_id)
@@ -173,7 +174,7 @@ impl<U, C> TickService<U, C>
       score.record_missed_payment();
 
       if loan.missed_payments >= loan.max_missed_payments
-        && matches!(loan.security, LoanSecurityKind::Unsecured { .. })
+         && matches!(loan.security, LoanSecurityKind::Unsecured { .. })
       {
         loan.declare_default(now)?;
         score.record_default();

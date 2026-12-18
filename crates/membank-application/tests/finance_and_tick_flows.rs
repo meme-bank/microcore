@@ -140,9 +140,12 @@ fn bank_deposit_reserves_monthly_interest_and_insolvency_without_printing_money(
      });
 
   // Месяц 1: банк платит 10 MLC со своего реального счёта
-  let out1 = block_on(tick.process_deposit_monthly_tick(deposit.id, 1, bank_op_w.id, depositor_w.id))
-    .unwrap();
-  assert_eq!(out1, DepositTickOutcome::InterestPaid(Money::new(dec("10"), CurrencyCode::leuro())));
+  let out1 = block_on(tick.process_deposit_monthly_tick(deposit.id,
+                                                        1,
+                                                        bank_op_w.id,
+                                                        depositor_w.id)).unwrap();
+  assert_eq!(out1,
+             DepositTickOutcome::InterestPaid(Money::new(dec("10"), CurrencyCode::leuro())));
 
   // Допустим, банк раздал/потерял всю операционную ликвидность (осталось 5 MLC < 10 MLC процентов)
   uow.with_store(|s| {
@@ -150,8 +153,10 @@ fn bank_deposit_reserves_monthly_interest_and_insolvency_without_printing_money(
      });
 
   // Месяц 2: денег не хватает -> НЕ печатает из воздуха, объявляет банкротство банка!
-  let out2 = block_on(tick.process_deposit_monthly_tick(deposit.id, 2, bank_op_w.id, depositor_w.id))
-    .unwrap();
+  let out2 = block_on(tick.process_deposit_monthly_tick(deposit.id,
+                                                        2,
+                                                        bank_op_w.id,
+                                                        depositor_w.id)).unwrap();
   assert_eq!(out2, DepositTickOutcome::BankInsolvent);
 
   uow.with_store(|s| {
@@ -173,12 +178,18 @@ fn secured_loan_liquidation_and_dividends_with_tax_work_atomically()
   let state = AccountId::new(100);
   let corp = AccountId::new(300);
 
-  let lender_w = Wallet::new(lender, Money::new(dec("2000"), mlc.clone()), "Банк".into(), None).unwrap();
+  let lender_w = Wallet::new(lender,
+                             Money::new(dec("2000"), mlc.clone()),
+                             "Банк".into(),
+                             None).unwrap();
   let borrower_w = Wallet::new(borrower,
                                Money::new(dec("1500"), mlc.clone()),
                                "Заёмщик".into(),
                                None).unwrap();
-  let corp_w = Wallet::new(corp, Money::new(dec("2000"), mlc.clone()), "Корпорация".into(), None).unwrap();
+  let corp_w = Wallet::new(corp,
+                           Money::new(dec("2000"), mlc.clone()),
+                           "Корпорация".into(),
+                           None).unwrap();
   let treasury_w = Wallet::new(state, Money::zero(mlc.clone()), "Казна".into(), None).unwrap();
 
   let policy = TaxPolicy::new(state,
@@ -224,8 +235,8 @@ fn secured_loan_liquidation_and_dividends_with_tax_work_atomically()
                                                              collateral_value_in_mlc: dec("1100"),
                                                              borrower_collateral_wallet_id:
                                                                borrower_w.id,
-                                                             lender_receive_wallet_id: lender_w.id }))
-    .unwrap();
+                                                             lender_receive_wallet_id:
+                                                               lender_w.id })).unwrap();
 
   uow.with_store(|s| {
        assert!(matches!(s.loans[&loan.id].status, LoanStatus::Liquidated { .. }));
@@ -257,7 +268,8 @@ fn secured_loan_liquidation_and_dividends_with_tax_work_atomically()
        assert_eq!(s.wallets[&treasury_w.id].available.amount, dec("150.0"));
        assert_eq!(s.wallets[&corp_w.id].available.amount, dec("500.0"));
        assert!(matches!(s.outbox.last().unwrap().kind,
-                        OutboxEventKind::DividendsDistributed { shareholders_count: 2, .. }));
+                        OutboxEventKind::DividendsDistributed { shareholders_count: 2,
+                                                                .. }));
      });
 }
 
@@ -284,16 +296,23 @@ fn resource_extraction_demographics_reset_service_dispute_and_subscription_ticks
 
   let demo = StateDemographics::new(state, 15_000, dec("70"), vec![]).unwrap(); // 1.5 * 1.2 = 1.8x
 
-  let miner_w = Wallet::new(miner, Money::new(dec("520"), mlc.clone()), "Шахтёр".into(), None).unwrap();
-  let contractor_w = Wallet::new(contractor, Money::zero(mlc.clone()), "Подрядчик".into(), None).unwrap();
+  let miner_w = Wallet::new(miner,
+                            Money::new(dec("520"), mlc.clone()),
+                            "Шахтёр".into(),
+                            None).unwrap();
+  let contractor_w = Wallet::new(contractor,
+                                 Money::zero(mlc.clone()),
+                                 "Подрядчик".into(),
+                                 None).unwrap();
 
-  let contract = ServiceContract::new(miner,
-                                      contractor,
-                                      Some(arbiter),
-                                      "Аудит".into(),
-                                      "Проверка шахты".into(),
-                                      AssetLot::money(Money::new(dec("500"), mlc.clone())).unwrap(),
-                                      now + Duration::days(3)).unwrap();
+  let contract =
+    ServiceContract::new(miner,
+                         contractor,
+                         Some(arbiter),
+                         "Аудит".into(),
+                         "Проверка шахты".into(),
+                         AssetLot::money(Money::new(dec("500"), mlc.clone())).unwrap(),
+                         now + Duration::days(3)).unwrap();
 
   let sub = Subscription::new(miner,
                               contractor,
@@ -337,8 +356,7 @@ fn resource_extraction_demographics_reset_service_dispute_and_subscription_ticks
                                          arbiter,
                                          BasisPoints::new(6000).unwrap(),
                                          miner_w.id,
-                                         contractor_w.id))
-    .unwrap();
+                                         contractor_w.id)).unwrap();
 
   uow.with_store(|s| {
        // У шахтёра: 520 - 500 = 20 + возврат 200 = 220 MLC; у подрядчика: 300 MLC
@@ -350,7 +368,8 @@ fn resource_extraction_demographics_reset_service_dispute_and_subscription_ticks
   // 3. Подписка 30 MLC/день: списывается при наличии денег, при обнулении -> PastDue -> Paused
   clock.advance(Duration::days(1) + Duration::seconds(1));
   let s1 = block_on(tick.process_subscription_tick(sub.id, miner_w.id, contractor_w.id)).unwrap();
-  assert_eq!(s1, SubscriptionTickOutcome::Charged(Money::new(dec("30"), CurrencyCode::leuro())));
+  assert_eq!(s1,
+             SubscriptionTickOutcome::Charged(Money::new(dec("30"), CurrencyCode::leuro())));
 
   uow.with_store(|s| {
        s.wallets.get_mut(&miner_w.id).unwrap().available.amount = dec("0");

@@ -104,15 +104,15 @@ fn commodity_backed_gold_standard_enforces_full_reserves_and_redemption()
   let state = AccountId::new(20);
 
   // 1 GLD обеспечен 0.5 единицы золота
-  let mut curr = Currency::new_with_regime(gld,
-                                           "Золотой мем".into(),
-                                           dec("5"),
-                                           state,
-                                           MonetaryRegime::CommodityBacked { backing_asset:
-                                                                               gold_blueprint.clone(),
-                                                                             units_per_currency:
-                                                                               dec("0.5") },
-                                           None).unwrap();
+  let mut curr =
+    Currency::new_with_regime(gld,
+                              "Золотой мем".into(),
+                              dec("5"),
+                              state,
+                              MonetaryRegime::CommodityBacked { backing_asset:
+                                                                  gold_blueprint.clone(),
+                                                                units_per_currency: dec("0.5") },
+                              None).unwrap();
 
   // Эмиссия без золота заблокирована
   assert_eq!(curr.mint(dec("100")),
@@ -152,16 +152,15 @@ fn managed_peg_clamps_within_band_and_breaks_into_floating()
 {
   let peg = CurrencyCode::try_from("PEG").unwrap();
   let mlc_asset = AssetId::Currency(CurrencyCode::leuro());
-  let mut curr = Currency::new_with_regime(peg,
-                                           "Привязанный".into(),
-                                           dec("1.0"),
-                                           AccountId::new(30),
-                                           MonetaryRegime::ManagedPeg { target_rate_to_leuro:
-                                                                          dec("1.0"),
-                                                                        band_bps:
-                                                                          BasisPoints::new(200)
-                                                                            .unwrap() },
-                                           None).unwrap();
+  let mut curr =
+    Currency::new_with_regime(peg,
+                              "Привязанный".into(),
+                              dec("1.0"),
+                              AccountId::new(30),
+                              MonetaryRegime::ManagedPeg { target_rate_to_leuro: dec("1.0"),
+                                                           band_bps:
+                                                             BasisPoints::new(200).unwrap() },
+                              None).unwrap();
 
   curr.deposit_reserve(mlc_asset, dec("500")).unwrap();
   curr.mint(dec("1000")).unwrap();
@@ -202,8 +201,8 @@ fn tax_policy_enforces_ceiling_delayed_activation_and_union_overrides()
   let treasury = AccountId::new(101);
   let ceiling = BasisPoints::new(5000).unwrap(); // 50%
 
-  let initial = TaxRates { sales_tax: BasisPoints::new(500).unwrap(), // 5%
-                           dividend_tax: BasisPoints::new(1000).unwrap(), // 10%
+  let initial = TaxRates { sales_tax: BasisPoints::new(500).unwrap(),       // 5%
+                           dividend_tax: BasisPoints::new(1000).unwrap(),   // 10%
                            customs_tariff: BasisPoints::new(1500).unwrap(), // 15%
                            license_fee_mlc: dec("25") };
 
@@ -258,12 +257,13 @@ fn union_economic_profile_handles_tariffs_sanctions_contributions_and_exit_clear
   let mut sanctioned_accounts = std::collections::BTreeSet::new();
   sanctioned_accounts.insert(sanctioned);
 
-  let treaties = UnionTreaties { free_trade_area: true,
-                                 internal_tariff_bps: BasisPoints::ZERO,
-                                 common_external_tariff_bps: Some(BasisPoints::new(1200).unwrap()),
-                                 shared_currency_code: Some(CurrencyCode::try_from("MEM").unwrap()),
-                                 shared_jurisdiction: true,
-                                 sanctioned_accounts };
+  let treaties =
+    UnionTreaties { free_trade_area: true,
+                    internal_tariff_bps: BasisPoints::ZERO,
+                    common_external_tariff_bps: Some(BasisPoints::new(1200).unwrap()),
+                    shared_currency_code: Some(CurrencyCode::try_from("MEM").unwrap()),
+                    shared_jurisdiction: true,
+                    sanctioned_accounts };
 
   let mut profile = UnionEconomicProfile::new(union_acc, [state_a, state_b], treaties);
   profile.sync_members([state_a, state_b, state_c], now);
@@ -279,7 +279,8 @@ fn union_economic_profile_handles_tariffs_sanctions_contributions_and_exit_clear
   // Таможенные режимы и санкции
   assert_eq!(profile.effective_tariff_override(state_a, state_b).unwrap(),
              Some(BasisPoints::ZERO));
-  assert_eq!(profile.effective_tariff_override(state_a, outsider).unwrap(),
+  assert_eq!(profile.effective_tariff_override(state_a, outsider)
+                    .unwrap(),
              Some(BasisPoints::new(1200).unwrap()));
   assert_eq!(profile.effective_tariff_override(state_a, sanctioned),
              Err(UnionError::SanctionedAccount(sanctioned)));

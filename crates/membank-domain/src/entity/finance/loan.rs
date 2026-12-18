@@ -73,15 +73,15 @@ pub enum LoanStatus
   Active,
   Repaid
   {
-    repaid_at: DateTime<Utc>
+    repaid_at: DateTime<Utc>,
   },
   Defaulted
   {
-    defaulted_at: DateTime<Utc>
+    defaulted_at: DateTime<Utc>,
   },
   Liquidated
   {
-    liquidated_at: DateTime<Utc>
+    liquidated_at: DateTime<Utc>,
   },
 }
 
@@ -179,8 +179,9 @@ impl Loan
     {
       return Err(LoanError::InvalidTerms);
     }
-    if let LoanSecurityKind::Unsecured { guarantor_id: Some(g), .. } = &security
-      && *g == borrower_id
+    if let LoanSecurityKind::Unsecured { guarantor_id: Some(g),
+                                         .. } = &security
+       && *g == borrower_id
     {
       return Err(LoanError::InvalidGuarantor);
     }
@@ -218,7 +219,8 @@ impl Loan
     {
       return Err(LoanError::NotActive(self.id));
     }
-    if self.last_tick_game_month.is_some_and(|m| m >= game_month_id)
+    if self.last_tick_game_month
+           .is_some_and(|m| m >= game_month_id)
     {
       return Err(LoanError::DuplicateMonthlyTick(game_month_id));
     }
@@ -244,12 +246,11 @@ impl Loan
 
   /// Погасить часть или весь долг (сначала гасятся проценты, затем тело кредита).
   /// Возвращает сумму возможной переплаты (сдачи), которую следует вернуть плательщику.
-  pub fn apply_repayment(&mut self,
-                         payment: &Money,
-                         now: DateTime<Utc>)
+  pub fn apply_repayment(&mut self, payment: &Money, now: DateTime<Utc>)
                          -> Result<Money, LoanError>
   {
-    if !matches!(self.status, LoanStatus::Active | LoanStatus::Defaulted { .. })
+    if !matches!(self.status,
+                 LoanStatus::Active | LoanStatus::Defaulted { .. })
     {
       return Err(LoanError::NotActive(self.id));
     }

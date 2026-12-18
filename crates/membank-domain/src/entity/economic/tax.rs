@@ -167,8 +167,7 @@ impl TaxPolicy
     let is_due = self.pending_change
                      .as_ref()
                      .is_some_and(|pending| now >= pending.effective_at);
-    if is_due
-      && let Some(pending) = self.pending_change.take()
+    if is_due && let Some(pending) = self.pending_change.take()
     {
       self.active_rates = pending.new_rates;
       return true;

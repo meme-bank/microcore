@@ -143,7 +143,10 @@ impl SignedAssetBalance
     match amount
     {
       AssetAmount::Currency(v) => Self::Currency(v * sign_dec),
-      AssetAmount::Quantity(QuantityType::Pieces(v)) => Self::Pieces(i128::from(v) * i128::from(sign)),
+      AssetAmount::Quantity(QuantityType::Pieces(v)) =>
+      {
+        Self::Pieces(i128::from(v) * i128::from(sign))
+      }
       AssetAmount::Quantity(QuantityType::Weight(v)) => Self::Weight(v * sign_dec),
       AssetAmount::Quantity(QuantityType::Volume(v)) => Self::Volume(v * sign_dec),
       AssetAmount::Shares(v) => Self::Shares(i128::from(v) * i128::from(sign)),
@@ -155,24 +158,42 @@ impl SignedAssetBalance
   {
     match (self, other)
     {
-      (Self::Currency(a), Self::Currency(b)) => a.checked_add(b)
-                                                 .map(Self::Currency)
-                                                 .ok_or(LedgerError::Overflow),
-      (Self::Pieces(a), Self::Pieces(b)) => a.checked_add(b)
-                                             .map(Self::Pieces)
-                                             .ok_or(LedgerError::Overflow),
-      (Self::Weight(a), Self::Weight(b)) => a.checked_add(b)
-                                             .map(Self::Weight)
-                                             .ok_or(LedgerError::Overflow),
-      (Self::Volume(a), Self::Volume(b)) => a.checked_add(b)
-                                             .map(Self::Volume)
-                                             .ok_or(LedgerError::Overflow),
-      (Self::Shares(a), Self::Shares(b)) => a.checked_add(b)
-                                             .map(Self::Shares)
-                                             .ok_or(LedgerError::Overflow),
-      (Self::Unique(a), Self::Unique(b)) => a.checked_add(b)
-                                             .map(Self::Unique)
-                                             .ok_or(LedgerError::Overflow),
+      (Self::Currency(a), Self::Currency(b)) =>
+      {
+        a.checked_add(b)
+         .map(Self::Currency)
+         .ok_or(LedgerError::Overflow)
+      }
+      (Self::Pieces(a), Self::Pieces(b)) =>
+      {
+        a.checked_add(b)
+         .map(Self::Pieces)
+         .ok_or(LedgerError::Overflow)
+      }
+      (Self::Weight(a), Self::Weight(b)) =>
+      {
+        a.checked_add(b)
+         .map(Self::Weight)
+         .ok_or(LedgerError::Overflow)
+      }
+      (Self::Volume(a), Self::Volume(b)) =>
+      {
+        a.checked_add(b)
+         .map(Self::Volume)
+         .ok_or(LedgerError::Overflow)
+      }
+      (Self::Shares(a), Self::Shares(b)) =>
+      {
+        a.checked_add(b)
+         .map(Self::Shares)
+         .ok_or(LedgerError::Overflow)
+      }
+      (Self::Unique(a), Self::Unique(b)) =>
+      {
+        a.checked_add(b)
+         .map(Self::Unique)
+         .ok_or(LedgerError::Overflow)
+      }
       _ => Err(LedgerError::ConflictingQuantityUnits { asset: asset.clone() }),
     }
   }
@@ -222,10 +243,9 @@ impl LedgerTransaction
     {
       LedgerTransactionKind::Mint | LedgerTransactionKind::Extraction =>
       {
-        let has_sys_debit = entries.iter().any(|e| {
-                                            e.account_id.is_system()
-                                            && e.direction == LedgerEntryDirection::Debit
-                                          });
+        let has_sys_debit =
+          entries.iter()
+                 .any(|e| e.account_id.is_system() && e.direction == LedgerEntryDirection::Debit);
         if !has_sys_debit
         {
           return Err(LedgerError::MissingSystemDebit);
@@ -233,16 +253,16 @@ impl LedgerTransaction
       }
       LedgerTransactionKind::Burn =>
       {
-        let has_sys_credit = entries.iter().any(|e| {
-                                             e.account_id.is_system()
-                                             && e.direction == LedgerEntryDirection::Credit
-                                           });
+        let has_sys_credit =
+          entries.iter()
+                 .any(|e| e.account_id.is_system() && e.direction == LedgerEntryDirection::Credit);
         if !has_sys_credit
         {
           return Err(LedgerError::MissingSystemCredit);
         }
       }
-      _ => {}
+      _ =>
+      {}
     }
 
     let mut balances: BTreeMap<AssetId, SignedAssetBalance> = BTreeMap::new();

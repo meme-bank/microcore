@@ -43,7 +43,9 @@ pub enum SecurityError
   #[error("Insufficient shares for account {account}: available {available}, requested {requested}")]
   InsufficientShares
   {
-    account: AccountId, available: u64, requested: u64
+    account: AccountId,
+    available: u64,
+    requested: u64,
   },
   #[error("Dividend per share or face value must be positive")]
   InvalidAmount,
@@ -262,11 +264,11 @@ pub enum BondStatus
   Active,
   Matured
   {
-    matured_at: DateTime<Utc>
+    matured_at: DateTime<Utc>,
   },
   Defaulted
   {
-    defaulted_at: DateTime<Utc>
+    defaulted_at: DateTime<Utc>,
   },
 }
 

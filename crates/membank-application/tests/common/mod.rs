@@ -256,9 +256,7 @@ impl TransactionContext for InMemoryTx
     async move { Ok(res) }
   }
 
-  fn save_wallet(&mut self,
-                 wallet: &Wallet)
-                 -> impl Future<Output = Result<(), AppError>> + Send
+  fn save_wallet(&mut self, wallet: &Wallet) -> impl Future<Output = Result<(), AppError>> + Send
   {
     self.working.wallets.insert(wallet.id, wallet.clone());
     async move { Ok(()) }
@@ -290,8 +288,7 @@ impl TransactionContext for InMemoryTx
     async move { Ok(()) }
   }
 
-  fn get_hold(&mut self,
-              id: HoldId)
+  fn get_hold(&mut self, id: HoldId)
               -> impl Future<Output = Result<Option<Hold>, AppError>> + Send
   {
     let res = self.working.holds.get(&id).cloned();
@@ -346,10 +343,11 @@ impl TransactionContext for InMemoryTx
     async move { Ok(res) }
   }
 
-  fn find_payment_intent_by_idempotency(&mut self,
-                                        app_id: &AppClientId,
-                                        idempotency_key: &str)
-                                        -> impl Future<Output = Result<Option<PaymentIntent>, AppError>> + Send
+  fn find_payment_intent_by_idempotency(
+    &mut self,
+    app_id: &AppClientId,
+    idempotency_key: &str)
+    -> impl Future<Output = Result<Option<PaymentIntent>, AppError>> + Send
   {
     let res = self.working
                   .payment_intents
@@ -369,10 +367,11 @@ impl TransactionContext for InMemoryTx
     async move { Ok(()) }
   }
 
-  fn get_idempotency_record(&mut self,
-                            app_id: &AppClientId,
-                            key: &str)
-                            -> impl Future<Output = Result<Option<IdempotencyRecord>, AppError>> + Send
+  fn get_idempotency_record(
+    &mut self,
+    app_id: &AppClientId,
+    key: &str)
+    -> impl Future<Output = Result<Option<IdempotencyRecord>, AppError>> + Send
   {
     let res = self.working
                   .idempotency
@@ -432,7 +431,8 @@ impl TransactionContext for InMemoryTx
   {
     self.working
         .order_books
-        .insert((book.pair.base.clone(), book.pair.quote.clone()), book.clone());
+        .insert((book.pair.base.clone(), book.pair.quote.clone()),
+                book.clone());
     async move { Ok(()) }
   }
 
@@ -444,8 +444,7 @@ impl TransactionContext for InMemoryTx
     async move { Ok(res) }
   }
 
-  fn save_listing(&mut self,
-                  listing: &Listing)
+  fn save_listing(&mut self, listing: &Listing)
                   -> impl Future<Output = Result<(), AppError>> + Send
   {
     self.working.listings.insert(listing.id, listing.clone());
@@ -457,10 +456,11 @@ impl TransactionContext for InMemoryTx
                    -> impl Future<Output = Result<(), AppError>> + Send
   {
     if let Some(existing) = self.working.candles.iter_mut().find(|c| {
-                              c.pair == candle.pair
-                              && c.interval == candle.interval
-                              && c.bucket_start == candle.bucket_start
-                            })
+                                                             c.pair == candle.pair
+                                                             && c.interval == candle.interval
+                                                             && c.bucket_start
+                                                                == candle.bucket_start
+                                                           })
     {
       existing.apply_tick(candle.close,
                           candle.volume_base,
@@ -516,9 +516,7 @@ impl TransactionContext for InMemoryTx
                         instance: &ItemInstance)
                         -> impl Future<Output = Result<(), AppError>> + Send
   {
-    self.working
-        .instances
-        .insert(instance.id, instance.clone());
+    self.working.instances.insert(instance.id, instance.clone());
     async move { Ok(()) }
   }
 
@@ -530,8 +528,7 @@ impl TransactionContext for InMemoryTx
     async move { Ok(res) }
   }
 
-  fn save_craft_job(&mut self,
-                    job: &CraftJob)
+  fn save_craft_job(&mut self, job: &CraftJob)
                     -> impl Future<Output = Result<(), AppError>> + Send
   {
     self.working.craft_jobs.insert(job.id, job.clone());
@@ -554,9 +551,10 @@ impl TransactionContext for InMemoryTx
     async move { Ok(()) }
   }
 
-  fn get_service_contract(&mut self,
-                          id: ServiceContractId)
-                          -> impl Future<Output = Result<Option<ServiceContract>, AppError>> + Send
+  fn get_service_contract(
+    &mut self,
+    id: ServiceContractId)
+    -> impl Future<Output = Result<Option<ServiceContract>, AppError>> + Send
   {
     let res = self.working.service_contracts.get(&id).cloned();
     async move { Ok(res) }
@@ -600,7 +598,9 @@ impl TransactionContext for InMemoryTx
                        bank: &BankProfile)
                        -> impl Future<Output = Result<(), AppError>> + Send
   {
-    self.working.banks.insert(bank.organization_id, bank.clone());
+    self.working
+        .banks
+        .insert(bank.organization_id, bank.clone());
     async move { Ok(()) }
   }
 
@@ -612,16 +612,14 @@ impl TransactionContext for InMemoryTx
     async move { Ok(res) }
   }
 
-  fn save_deposit(&mut self,
-                  deposit: &Deposit)
+  fn save_deposit(&mut self, deposit: &Deposit)
                   -> impl Future<Output = Result<(), AppError>> + Send
   {
     self.working.deposits.insert(deposit.id, deposit.clone());
     async move { Ok(()) }
   }
 
-  fn get_loan(&mut self,
-              id: LoanId)
+  fn get_loan(&mut self, id: LoanId)
               -> impl Future<Output = Result<Option<Loan>, AppError>> + Send
   {
     let res = self.working.loans.get(&id).cloned();
@@ -667,9 +665,10 @@ impl TransactionContext for InMemoryTx
     async move { Ok(()) }
   }
 
-  fn get_state_demographics(&mut self,
-                            state_id: AccountId)
-                            -> impl Future<Output = Result<Option<StateDemographics>, AppError>> + Send
+  fn get_state_demographics(
+    &mut self,
+    state_id: AccountId)
+    -> impl Future<Output = Result<Option<StateDemographics>, AppError>> + Send
   {
     let res = self.working.demographics.get(&state_id).cloned();
     async move { Ok(res) }

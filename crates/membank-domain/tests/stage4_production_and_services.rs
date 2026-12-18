@@ -79,21 +79,26 @@ fn craft_job_locks_station_charges_royalty_applies_wear_and_repairs_with_decay()
                                        "Деталь".into(),
                                        PhotoId(Uuid::now_v7()),
                                        QuantityType::Pieces(1));
-  gear_bp.regulation = BlueprintRegulation::Copyrighted(Copyright {
-    owner_id: patent_owner,
-    authorized_accounts: vec![],
-    royalty: RoyaltyTerms { per_craft_fee: Some(Money::new(dec("2.5"), mlc.clone())),
-                            sale_royalty_bps: BasisPoints::new(500).unwrap(),
-                            open_for_royalty_licensing: true },
-    registered_at: now - Duration::days(1),
-    expires_at: Some(now + Duration::days(36)),
-  });
+  gear_bp.regulation =
+    BlueprintRegulation::Copyrighted(Copyright { owner_id: patent_owner,
+                                                 authorized_accounts: vec![],
+                                                 royalty:
+                                                   RoyaltyTerms { per_craft_fee:
+                                                                    Some(Money::new(dec("2.5"),
+                                                                                    mlc.clone())),
+                                                                  sale_royalty_bps:
+                                                                    BasisPoints::new(500).unwrap(),
+                                                                  open_for_royalty_licensing:
+                                                                    true },
+                                                 registered_at: now - Duration::days(1),
+                                                 expires_at: Some(now + Duration::days(36)) });
   gear_bp.craft_info = Some(CraftInfo { crafting_station_id: Some(lathe_bp.id),
                                         station_wear: 10,
                                         crafting_time: 60,
                                         recipe: vec![] });
 
-  let mut lathe = ItemInstance::new(lathe_bp.id, producer, producer, 50, Some("SN-01".into())).unwrap();
+  let mut lathe =
+    ItemInstance::new(lathe_bp.id, producer, producer, 50, Some("SN-01".into())).unwrap();
   let hold1 = HoldId(Uuid::now_v7());
 
   // Партия из 6 штук требует 60 износа, а у станка только 50 прочности -> отклоняется до старта!
@@ -107,12 +112,7 @@ fn craft_job_locks_station_charges_royalty_applies_wear_and_repairs_with_decay()
                                                                                     required: 60 })));
 
   // Запускаем партию из 5 штук (износ = 50, время = 300с, роялти = 5 * 2.5 = 12.5 MLC)
-  let mut job = CraftJob::start(producer,
-                                &gear_bp,
-                                5,
-                                Some(&mut lathe),
-                                Some(hold1),
-                                now).unwrap();
+  let mut job = CraftJob::start(producer, &gear_bp, 5, Some(&mut lathe), Some(hold1), now).unwrap();
   assert!(lathe.is_locked());
   assert_eq!(job.royalty_due,
              Some((patent_owner, Money::new(dec("12.5"), mlc))));
@@ -206,11 +206,15 @@ fn service_contract_handles_escrow_dispute_and_arbiter_split()
           .unwrap();
 
   // Заказчик открывает спор
-  contract.open_dispute(client, "Не соответствует ТЗ на 40%".into(), now + Duration::days(1))
+  contract.open_dispute(client,
+                        "Не соответствует ТЗ на 40%".into(),
+                        now + Duration::days(1))
           .unwrap();
 
   // Только назначенный арбитр может вынести вердикт
-  assert_eq!(contract.resolve_dispute(client, BasisPoints::new(5000).unwrap(), now + Duration::days(2)),
+  assert_eq!(contract.resolve_dispute(client,
+                                      BasisPoints::new(5000).unwrap(),
+                                      now + Duration::days(2)),
              Err(ServiceContractError::Unauthorized(client)));
 
   // Арбитр делит 60% исполнителю / 40% возврат заказчику
@@ -240,7 +244,8 @@ fn subscription_handles_grace_period_and_auto_pause_without_overdraft()
   // Первая неудача -> PastDue (льготный период)
   sub.record_failed_charge(due1).unwrap();
   assert!(matches!(sub.status,
-                   SubscriptionStatus::PastDue { failed_attempts: 1, .. }));
+                   SubscriptionStatus::PastDue { failed_attempts: 1,
+                                                 .. }));
 
   // Вторая неудача -> автоматическая пауза (кошелёк не уходит в минус)
   let due2 = sub.next_charge_at;

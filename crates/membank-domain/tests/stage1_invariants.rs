@@ -277,9 +277,7 @@ fn spending_allowance_enforces_limits_recipient_period_rollover_and_revoke()
   let t0 = allowance.created_at + Duration::seconds(5);
 
   // Wrong recipient blocked
-  assert_eq!(allowance.authorize_debit(&Money::new(dec("10"), mlc.clone()),
-                                       attacker_account,
-                                       t0),
+  assert_eq!(allowance.authorize_debit(&Money::new(dec("10"), mlc.clone()), attacker_account, t0),
              Err(AllowanceError::RecipientNotAllowed { expected: shop_account,
                                                        actual: attacker_account }));
 
@@ -443,7 +441,11 @@ fn ledger_enforces_strict_double_entry_accounting()
 fn currency_mint_validation_inventory_holds_and_copyright_expiry()
 {
   let kek = CurrencyCode::try_from("KEK").unwrap();
-  let mut curr = Currency::new(kek, "Кек-доллар".into(), dec("1.5"), AccountId::new(100), None).unwrap();
+  let mut curr = Currency::new(kek,
+                               "Кек-доллар".into(),
+                               dec("1.5"),
+                               AccountId::new(100),
+                               None).unwrap();
 
   assert_eq!(curr.mint(Decimal::ZERO), Err(CurrencyError::InvalidAmount));
   assert_eq!(curr.mint(dec("-10")), Err(CurrencyError::InvalidAmount));
@@ -468,10 +470,11 @@ fn currency_mint_validation_inventory_holds_and_copyright_expiry()
                                   "Рецепт".into(),
                                   PhotoId(Uuid::now_v7()),
                                   QuantityType::Pieces(1));
-  bp.regulation = BlueprintRegulation::Copyrighted(Copyright { owner_id: owner,
-                                                               authorized_accounts: vec![],
-                                                               royalty: RoyaltyTerms::default(),
-                                                               registered_at: now - Duration::days(40),
-                                                               expires_at: Some(now - Duration::days(1)) });
+  bp.regulation =
+    BlueprintRegulation::Copyrighted(Copyright { owner_id: owner,
+                                                 authorized_accounts: vec![],
+                                                 royalty: RoyaltyTerms::default(),
+                                                 registered_at: now - Duration::days(40),
+                                                 expires_at: Some(now - Duration::days(1)) });
   assert!(bp.is_usable_by(other, now));
 }

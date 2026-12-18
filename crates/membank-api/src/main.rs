@@ -103,10 +103,11 @@ async fn shutdown_signal()
 #[tokio::main]
 async fn main()
 {
-  tracing_subscriber::registry()
-    .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| "membank_api=info,tower_http=info".into()))
-    .with(tracing_subscriber::fmt::layer().json())
-    .init();
+  tracing_subscriber::registry().with(EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+                                        "membank_api=info,tower_http=info".into()
+                                      }))
+                                .with(tracing_subscriber::fmt::layer().json())
+                                .init();
 
   let cfg = match ApiConfig::from_env()
   {
@@ -118,18 +119,16 @@ async fn main()
     }
   };
 
-  let pool = PgPoolOptions::new()
-    .max_connections(20)
-    .acquire_timeout(Duration::from_secs(5))
-    .connect(&cfg.database_url)
-    .await
-    .expect("failed to connect to PostgreSQL");
+  let pool = PgPoolOptions::new().max_connections(20)
+                                 .acquire_timeout(Duration::from_secs(5))
+                                 .connect(&cfg.database_url)
+                                 .await
+                                 .expect("failed to connect to PostgreSQL");
 
   if cfg.run_migrations
   {
-    run_migrations(&pool)
-      .await
-      .expect("failed to apply PostgreSQL migrations");
+    run_migrations(&pool).await
+                         .expect("failed to apply PostgreSQL migrations");
     tracing::info!("PostgreSQL migrations applied");
   }
 
@@ -152,22 +151,21 @@ async fn main()
     axum::routing::post(graphql_handler)
   };
 
-  let app = Router::new()
-    .route("/graphql", graphql_route)
-    .merge(rest_router())
-    .layer(TraceLayer::new_for_http())
-    .layer(TimeoutLayer::with_status_code(axum::http::StatusCode::REQUEST_TIMEOUT,
-                                          Duration::from_secs(15)))
-    .layer(CorsLayer::permissive())
-    .with_state(state);
+  let app =
+    Router::new().route("/graphql", graphql_route)
+                 .merge(rest_router())
+                 .layer(TraceLayer::new_for_http())
+                 .layer(TimeoutLayer::with_status_code(axum::http::StatusCode::REQUEST_TIMEOUT,
+                                                       Duration::from_secs(15)))
+                 .layer(CorsLayer::permissive())
+                 .with_state(state);
 
-  let listener = tokio::net::TcpListener::bind(&cfg.bind_addr)
-    .await
-    .expect("failed to bind TCP listener");
+  let listener =
+    tokio::net::TcpListener::bind(&cfg.bind_addr).await
+                                                 .expect("failed to bind TCP listener");
   tracing::info!(addr = %cfg.bind_addr, "membank-api listening");
 
-  axum::serve(listener, app)
-    .with_graceful_shutdown(shutdown_signal())
-    .await
-    .expect("server error");
+  axum::serve(listener, app).with_graceful_shutdown(shutdown_signal())
+                            .await
+                            .expect("server error");
 }

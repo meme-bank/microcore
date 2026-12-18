@@ -70,7 +70,8 @@ pub enum WalletError
   #[error("Currency mismatch: wallet uses {expected}, got {actual}")]
   CurrencyMismatch
   {
-    expected: CurrencyCode, actual: CurrencyCode
+    expected: CurrencyCode,
+    actual: CurrencyCode,
   },
   #[error("Amount must be positive")]
   InvalidAmount,

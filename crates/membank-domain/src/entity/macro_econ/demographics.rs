@@ -83,9 +83,8 @@ impl StateDemographics
   {
     let pop_factor = Decimal::from(self.population) / Decimal::from(10_000);
     let wellbeing_factor = Decimal::new(5, 1) + (self.wellbeing / Decimal::from(100)); // 0.5 .. 1.5
-    (pop_factor * wellbeing_factor)
-      .max(Decimal::new(1, 1)) // минимум 0.1x, чтобы добыча не обнулялась
-      .round_dp_with_strategy(4, RoundingStrategy::ToZero)
+    (pop_factor * wellbeing_factor).max(Decimal::new(1, 1)) // минимум 0.1x, чтобы добыча не обнулялась
+                                   .round_dp_with_strategy(4, RoundingStrategy::ToZero)
   }
 
   /// Применить итог годового снабжения населения (`fulfillment_ratio` в `[0.0, 1.0]`):

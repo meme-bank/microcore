@@ -44,7 +44,7 @@ pub enum ListingStatus
   SoldOut,
   Cancelled
   {
-    cancelled_at: DateTime<Utc>
+    cancelled_at: DateTime<Utc>,
   },
 }
 
@@ -124,14 +124,15 @@ impl Listing
       return Err(ListingError::SelfPurchase(buyer_id));
     }
 
-    let tx = LedgerTransaction::new(LedgerTransactionKind::Exchange,
-                                    vec![LedgerEntry::debit(buyer_id, self.price_lot.clone()),
-                                         LedgerEntry::credit(self.seller_id, self.price_lot.clone()),
-                                         LedgerEntry::debit(self.seller_id, self.offered_lot.clone()),
-                                         LedgerEntry::credit(buyer_id, self.offered_lot.clone())],
-                                    None,
-                                    Some(self.id.0),
-                                    Some("Listing purchase".into()))?;
+    let tx =
+      LedgerTransaction::new(LedgerTransactionKind::Exchange,
+                             vec![LedgerEntry::debit(buyer_id, self.price_lot.clone()),
+                                  LedgerEntry::credit(self.seller_id, self.price_lot.clone()),
+                                  LedgerEntry::debit(self.seller_id, self.offered_lot.clone()),
+                                  LedgerEntry::credit(buyer_id, self.offered_lot.clone())],
+                             None,
+                             Some(self.id.0),
+                             Some("Listing purchase".into()))?;
 
     self.remaining_stock -= 1;
     if self.remaining_stock == 0
@@ -172,11 +173,12 @@ pub enum AuctionStatus
   Open,
   Settled
   {
-    winner_id: Option<AccountId>, settled_at: DateTime<Utc>
+    winner_id: Option<AccountId>,
+    settled_at: DateTime<Utc>,
   },
   Cancelled
   {
-    cancelled_at: DateTime<Utc>
+    cancelled_at: DateTime<Utc>,
   },
 }
 
@@ -200,7 +202,8 @@ pub enum AuctionError
   #[error("Bid {bid} is below minimum required {minimum_required}")]
   BidTooLow
   {
-    bid: Decimal, minimum_required: Decimal
+    bid: Decimal,
+    minimum_required: Decimal,
   },
   #[error("Cannot cancel auction after bids have been placed")]
   HasActiveBids,

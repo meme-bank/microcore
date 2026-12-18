@@ -120,12 +120,12 @@ fn listing_supports_barter_pricing_and_auction_manages_bid_holds()
              Err(ListingError::NonFungibleMultiStock));
 
   // Barter listing: 1 sword for 5 kg of iron, stock = 2
-  let mut listing = Listing::new(seller,
-                                 AssetLot::blueprint(sword_bp, QuantityType::Pieces(1)).unwrap(),
-                                 AssetLot::blueprint(iron_bp, QuantityType::Weight(dec("5")))
-                                   .unwrap(),
-                                 2,
-                                 None).unwrap();
+  let mut listing =
+    Listing::new(seller,
+                 AssetLot::blueprint(sword_bp, QuantityType::Pieces(1)).unwrap(),
+                 AssetLot::blueprint(iron_bp, QuantityType::Weight(dec("5"))).unwrap(),
+                 2,
+                 None).unwrap();
 
   assert_eq!(listing.purchase_one(seller),
              Err(ListingError::SelfPurchase(seller)));
@@ -199,15 +199,18 @@ fn order_book_matches_price_time_priority_prevents_wash_trading_and_computes_vwa
   let now = Utc::now();
 
   // Maker1 sells 10 KEK @ 2.0 MLC; Maker2 sells 10 KEK @ 1.5 MLC
-  let ask1 = Order::new_limit(maker1, pair.clone(), OrderSide::Sell, dec("2.0"), dec("10")).unwrap();
-  let ask2 = Order::new_limit(maker2, pair.clone(), OrderSide::Sell, dec("1.5"), dec("10")).unwrap();
+  let ask1 =
+    Order::new_limit(maker1, pair.clone(), OrderSide::Sell, dec("2.0"), dec("10")).unwrap();
+  let ask2 =
+    Order::new_limit(maker2, pair.clone(), OrderSide::Sell, dec("1.5"), dec("10")).unwrap();
   book.place_order(ask1, now).unwrap();
   book.place_order(ask2, now + Duration::seconds(1)).unwrap();
 
   assert_eq!(book.best_ask(), Some(dec("1.5")));
 
   // Self-trade protection: Maker2 places a buy at 1.5 -> skips own resting ask at 1.5, does NOT execute!
-  let wash_buy = Order::new_limit(maker2, pair.clone(), OrderSide::Buy, dec("1.5"), dec("5")).unwrap();
+  let wash_buy =
+    Order::new_limit(maker2, pair.clone(), OrderSide::Buy, dec("1.5"), dec("5")).unwrap();
   let (wash_order, wash_execs) = book.place_order(wash_buy, now + Duration::seconds(2))
                                      .unwrap();
   assert!(wash_execs.is_empty());
@@ -215,8 +218,7 @@ fn order_book_matches_price_time_priority_prevents_wash_trading_and_computes_vwa
 
   // Taker buys 15 KEK with limit 2.0 -> fills 10 @ 1.5 (Maker2) + 5 @ 2.0 (Maker1)
   let buy = Order::new_limit(taker, pair, OrderSide::Buy, dec("2.0"), dec("15")).unwrap();
-  let (filled_buy, execs) = book.place_order(buy, now + Duration::seconds(3))
-                                .unwrap();
+  let (filled_buy, execs) = book.place_order(buy, now + Duration::seconds(3)).unwrap();
   assert_eq!(filled_buy.status, OrderStatus::Filled);
   assert_eq!(execs.len(), 2);
   assert_eq!(execs[0].price, dec("1.5"));
@@ -240,7 +242,8 @@ fn amm_liquidity_pool_preserves_k_rewards_lps_and_resists_hyperinflation_dump()
   let mlc = AssetId::Currency(CurrencyCode::leuro());
   let lp = AccountId::new(100);
 
-  let mut pool = LiquidityPool::new(kek.clone(), mlc.clone(), BasisPoints::new(30).unwrap()).unwrap();
+  let mut pool =
+    LiquidityPool::new(kek.clone(), mlc.clone(), BasisPoints::new(30).unwrap()).unwrap();
 
   // Seed pool: 1000 KEK + 1000 MLC -> spot = 1.0, LP = sqrt(1_000_000) = 1000
   let minted_lp = pool.add_liquidity(lp, dec("1000"), dec("1000")).unwrap();

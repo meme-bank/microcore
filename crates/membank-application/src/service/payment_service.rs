@@ -124,8 +124,10 @@ impl<U, C> PaymentService<U, C>
     if let Some(existing) = tx.get_idempotency_record(&cmd.app_id, &cmd.idempotency_key)
                               .await?
     {
-      let mut cached: DelegatedDebitReceipt = serde_json::from_str(&existing.response_json)
-        .map_err(|e| AppError::Repository(e.to_string()))?;
+      let mut cached: DelegatedDebitReceipt =
+        serde_json::from_str(&existing.response_json).map_err(|e| {
+                                                       AppError::Repository(e.to_string())
+                                                     })?;
       cached.replayed = true;
       return Ok(cached);
     }
@@ -138,7 +140,8 @@ impl<U, C> PaymentService<U, C>
       return Err(AppError::Unauthorized("app_id does not match spending allowance"));
     }
 
-    let mut wallets = lock_wallets_sorted(&mut tx, &[allowance.wallet_id, cmd.recipient_wallet_id]).await?;
+    let mut wallets =
+      lock_wallets_sorted(&mut tx, &[allowance.wallet_id, cmd.recipient_wallet_id]).await?;
     let mut source = wallets.remove(&allowance.wallet_id)
                             .ok_or(AppError::NotFound("auto wallet"))?;
     let mut recipient = wallets.remove(&cmd.recipient_wallet_id)
@@ -177,14 +180,18 @@ impl<U, C> PaymentService<U, C>
     let receipt = DelegatedDebitReceipt { ledger_tx_id: ledger_tx.id,
                                           allowance_id: allowance.id,
                                           charged: cmd.amount.clone(),
-                                          remaining_period_limit: allowance.remaining_in_period(now),
+                                          remaining_period_limit:
+                                            allowance.remaining_in_period(now),
                                           replayed: false };
 
-    let record = IdempotencyRecord { app_id: cmd.app_id.clone(),
-                                     key: cmd.idempotency_key,
-                                     response_json: serde_json::to_string(&receipt)
-                                       .map_err(|e| AppError::Repository(e.to_string()))?,
-                                     created_at: now };
+    let record =
+      IdempotencyRecord { app_id: cmd.app_id.clone(),
+                          key: cmd.idempotency_key,
+                          response_json:
+                            serde_json::to_string(&receipt).map_err(|e| {
+                                                             AppError::Repository(e.to_string())
+                                                           })?,
+                          created_at: now };
 
     tx.save_allowance(&allowance).await?;
     tx.save_wallet(&source).await?;

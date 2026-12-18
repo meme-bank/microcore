@@ -35,15 +35,16 @@ pub enum SubscriptionStatus
   Active,
   PastDue
   {
-    failed_attempts: u32, since: DateTime<Utc>
+    failed_attempts: u32,
+    since: DateTime<Utc>,
   },
   Paused
   {
-    paused_at: DateTime<Utc>
+    paused_at: DateTime<Utc>,
   },
   Cancelled
   {
-    cancelled_at: DateTime<Utc>
+    cancelled_at: DateTime<Utc>,
   },
 }
 
@@ -161,7 +162,7 @@ impl Subscription
         Ok(&self.status)
       }
       SubscriptionStatus::PastDue { failed_attempts,
-                                    since } =>
+                                    since, } =>
       {
         let next_attempts = failed_attempts + 1;
         if next_attempts >= self.max_failed_attempts
@@ -180,9 +181,7 @@ impl Subscription
     }
   }
 
-  pub fn cancel(&mut self,
-                actor_id: AccountId,
-                now: DateTime<Utc>)
+  pub fn cancel(&mut self, actor_id: AccountId, now: DateTime<Utc>)
                 -> Result<(), SubscriptionError>
   {
     if actor_id != self.payer_id && actor_id != self.payee_id

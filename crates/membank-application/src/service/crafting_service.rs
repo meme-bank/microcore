@@ -124,10 +124,13 @@ impl<U, C> CraftingService<U, C>
 
     let station_hold = match &station_opt
     {
-      Some(st) => Some(Hold::new(cmd.producer_id,
-                                 AssetLot::item_instance(st.id),
-                                 HoldReason::TaxReserve,
-                                 None)?),
+      Some(st) =>
+      {
+        Some(Hold::new(cmd.producer_id,
+                       AssetLot::item_instance(st.id),
+                       HoldReason::TaxReserve,
+                       None)?)
+      }
       None => None,
     };
     let station_hold_id: Option<HoldId> = station_hold.as_ref().map(|h| h.id);
@@ -213,9 +216,12 @@ impl<U, C> CraftingService<U, C>
 
     let mut station_opt = match job.station_instance_id
     {
-      Some(st_id) => Some(tx.get_item_instance(st_id)
-                            .await?
-                            .ok_or(AppError::NotFound("crafting station"))?),
+      Some(st_id) =>
+      {
+        Some(tx.get_item_instance(st_id)
+               .await?
+               .ok_or(AppError::NotFound("crafting station"))?)
+      }
       None => None,
     };
 
@@ -226,7 +232,7 @@ impl<U, C> CraftingService<U, C>
       tx.save_item_instance(st).await?;
     }
     if let Some(hold_id) = job.station_hold_id
-      && let Some(mut hold) = tx.get_hold(hold_id).await?
+       && let Some(mut hold) = tx.get_hold(hold_id).await?
     {
       hold.release(now)?;
       tx.save_hold(&hold).await?;
@@ -235,10 +241,12 @@ impl<U, C> CraftingService<U, C>
     // Выплачиваем ранее замороженные роялти владельцу патента
     if let Some((patent_owner, royalty_money)) = &job.royalty_due
     {
-      let prod_wid = cmd.producer_royalty_wallet_id
-                        .ok_or(AppError::Validation("producer_royalty_wallet_id required to settle royalty"))?;
-      let owner_wid = cmd.patent_owner_wallet_id
-                         .ok_or(AppError::Validation("patent_owner_wallet_id required to settle royalty"))?;
+      let prod_wid =
+        cmd.producer_royalty_wallet_id
+           .ok_or(AppError::Validation("producer_royalty_wallet_id required to settle royalty"))?;
+      let owner_wid =
+        cmd.patent_owner_wallet_id
+           .ok_or(AppError::Validation("patent_owner_wallet_id required to settle royalty"))?;
 
       let mut wallets = lock_wallets_sorted(&mut tx, &[prod_wid, owner_wid]).await?;
       let mut prod_w = wallets.remove(&prod_wid)
@@ -339,14 +347,23 @@ fn scale_quantity(base: QuantityType, batch_count: u32) -> Result<QuantityType, 
   let factor_i64 = i64::from(batch_count);
   match base
   {
-    QuantityType::Pieces(v) => v.checked_mul(factor_i64)
-                                .map(QuantityType::Pieces)
-                                .ok_or(AppError::Validation("quantity overflow")),
-    QuantityType::Weight(v) => v.checked_mul(factor_dec)
-                                .map(QuantityType::Weight)
-                                .ok_or(AppError::Validation("quantity overflow")),
-    QuantityType::Volume(v) => v.checked_mul(factor_dec)
-                                .map(QuantityType::Volume)
-                                .ok_or(AppError::Validation("quantity overflow")),
+    QuantityType::Pieces(v) =>
+    {
+      v.checked_mul(factor_i64)
+       .map(QuantityType::Pieces)
+       .ok_or(AppError::Validation("quantity overflow"))
+    }
+    QuantityType::Weight(v) =>
+    {
+      v.checked_mul(factor_dec)
+       .map(QuantityType::Weight)
+       .ok_or(AppError::Validation("quantity overflow"))
+    }
+    QuantityType::Volume(v) =>
+    {
+      v.checked_mul(factor_dec)
+       .map(QuantityType::Volume)
+       .ok_or(AppError::Validation("quantity overflow"))
+    }
   }
 }

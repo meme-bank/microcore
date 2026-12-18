@@ -96,7 +96,12 @@ impl<U, C> TradeService<U, C>
                                      .await?
       {
         Some(existing) => existing,
-        None => InventoryItem::new(node.resource_blueprint_id, actor_id, producer_qty.zero_like())?,
+        None =>
+        {
+          InventoryItem::new(node.resource_blueprint_id,
+                             actor_id,
+                             producer_qty.zero_like())?
+        }
       };
       producer_inv.add(producer_qty)?;
       tx.save_inventory_item(&producer_inv).await?;
@@ -113,9 +118,12 @@ impl<U, C> TradeService<U, C>
                                   .await?
       {
         Some(existing) => existing,
-        None => InventoryItem::new(node.resource_blueprint_id,
-                                   node.jurisdiction_state_id,
-                                   royalty_qty.zero_like())?,
+        None =>
+        {
+          InventoryItem::new(node.resource_blueprint_id,
+                             node.jurisdiction_state_id,
+                             royalty_qty.zero_like())?
+        }
       };
       state_inv.add(royalty_qty)?;
       tx.save_inventory_item(&state_inv).await?;
@@ -196,7 +204,8 @@ impl<U, C> TradeService<U, C>
     let mut hold = tx.get_hold(escrow_hold_id)
                      .await?
                      .ok_or(AppError::NotFound("service escrow hold"))?;
-    let mut wallets = lock_wallets_sorted(&mut tx, &[client_wallet_id, contractor_wallet_id]).await?;
+    let mut wallets =
+      lock_wallets_sorted(&mut tx, &[client_wallet_id, contractor_wallet_id]).await?;
     let mut client_w = wallets.remove(&client_wallet_id)
                               .ok_or(AppError::NotFound("client wallet"))?;
     let mut contractor_w = wallets.remove(&contractor_wallet_id)

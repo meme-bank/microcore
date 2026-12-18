@@ -21,8 +21,8 @@ use crate::{
 /// Заблокировать набор кошельков в строго отсортированном порядке `WalletId ASC` (защита от deadlock).
 pub(crate) async fn lock_wallets_sorted<Tx: TransactionContext>(
   tx: &mut Tx,
-  ids: &[WalletId],
-) -> Result<BTreeMap<WalletId, Wallet>, AppError>
+  ids: &[WalletId])
+  -> Result<BTreeMap<WalletId, Wallet>, AppError>
 {
   let mut sorted: Vec<WalletId> = ids.to_vec();
   sorted.sort();

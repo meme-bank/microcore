@@ -49,19 +49,22 @@ pub enum PaymentIntentStatus
   Pending,
   AuthorizedHold
   {
-    payer_id: AccountId, hold_id: HoldId, authorized_at: DateTime<Utc>
+    payer_id: AccountId,
+    hold_id: HoldId,
+    authorized_at: DateTime<Utc>,
   },
   Succeeded
   {
-    payer_id: AccountId, completed_at: DateTime<Utc>
+    payer_id: AccountId,
+    completed_at: DateTime<Utc>,
   },
   Cancelled
   {
-    cancelled_at: DateTime<Utc>
+    cancelled_at: DateTime<Utc>,
   },
   Expired
   {
-    expired_at: DateTime<Utc>
+    expired_at: DateTime<Utc>,
   },
 }
 
@@ -198,7 +201,9 @@ impl PaymentIntent
   }
 
   /// Завершить оплату ранее замороженного инвойса (`AuthorizedHold -> Succeeded`).
-  pub fn capture_hold(&mut self, now: DateTime<Utc>) -> Result<(AccountId, HoldId), PaymentIntentError>
+  pub fn capture_hold(&mut self,
+                      now: DateTime<Utc>)
+                      -> Result<(AccountId, HoldId), PaymentIntentError>
   {
     let (payer_id, hold_id) = match self.status
     {

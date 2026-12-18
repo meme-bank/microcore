@@ -13,7 +13,8 @@ pub enum QuantityTypeError
   #[error("Not enough items in inventory. Available: {available:?}, requested: {requested:?}")]
   InsufficientQuantity
   {
-    available: QuantityType, requested: QuantityType
+    available: QuantityType,
+    requested: QuantityType,
   },
   #[error("Quantity delta must be positive")]
   InvalidDelta,
@@ -87,15 +88,24 @@ impl QuantityType
 
     match (self, delta)
     {
-      (Self::Pieces(current), Self::Pieces(amount)) => current.checked_add(amount)
-                                                              .map(Self::Pieces)
-                                                              .ok_or(QuantityTypeError::Overflow),
-      (Self::Weight(current), Self::Weight(amount)) => current.checked_add(amount)
-                                                              .map(Self::Weight)
-                                                              .ok_or(QuantityTypeError::Overflow),
-      (Self::Volume(current), Self::Volume(amount)) => current.checked_add(amount)
-                                                              .map(Self::Volume)
-                                                              .ok_or(QuantityTypeError::Overflow),
+      (Self::Pieces(current), Self::Pieces(amount)) =>
+      {
+        current.checked_add(amount)
+               .map(Self::Pieces)
+               .ok_or(QuantityTypeError::Overflow)
+      }
+      (Self::Weight(current), Self::Weight(amount)) =>
+      {
+        current.checked_add(amount)
+               .map(Self::Weight)
+               .ok_or(QuantityTypeError::Overflow)
+      }
+      (Self::Volume(current), Self::Volume(amount)) =>
+      {
+        current.checked_add(amount)
+               .map(Self::Volume)
+               .ok_or(QuantityTypeError::Overflow)
+      }
       _ => Err(QuantityTypeError::MismatchedQuantityTypes),
     }
   }

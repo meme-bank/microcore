@@ -50,7 +50,7 @@ impl PgOutboxQueue
                                    -> Result<Vec<ClaimedOutboxEvent>, AppError>
   {
     let rows = sqlx::query(
-      "UPDATE outbox_events \
+                           "UPDATE outbox_events \
        SET status = 'processing', \
            locked_by = $1, \
            lease_expires_at = now() + ($2 || ' seconds')::interval, \
@@ -63,13 +63,12 @@ impl PgOutboxQueue
          FOR UPDATE SKIP LOCKED \
        ) \
        RETURNING id, kind_json, target_app_id, attempts, created_at",
-    )
-    .bind(worker_id)
-    .bind(lease_seconds)
-    .bind(batch_size.clamp(1, 200))
-    .fetch_all(&self.pool)
-    .await
-    .map_err(db_err)?;
+    ).bind(worker_id)
+               .bind(lease_seconds)
+               .bind(batch_size.clamp(1, 200))
+               .fetch_all(&self.pool)
+               .await
+               .map_err(db_err)?;
 
     let mut claimed = Vec::with_capacity(rows.len());
     for row in rows
@@ -84,7 +83,8 @@ impl PgOutboxQueue
                                         kind: kind.0,
                                         target_app_id,
                                         attempts: row.try_get("attempts").map_err(db_err)?,
-                                        created_at: row.try_get("created_at").map_err(db_err)? });
+                                        created_at: row.try_get("created_at")
+                                                       .map_err(db_err)? });
     }
     Ok(claimed)
   }
@@ -93,14 +93,13 @@ impl PgOutboxQueue
   pub async fn mark_delivered(&self, event_id: OutboxEventId) -> Result<(), AppError>
   {
     sqlx::query(
-      "UPDATE outbox_events \
+                "UPDATE outbox_events \
        SET status = 'delivered', locked_by = NULL, lease_expires_at = NULL \
        WHERE id = $1",
-    )
-    .bind(event_id.0)
-    .execute(&self.pool)
-    .await
-    .map_err(db_err)?;
+    ).bind(event_id.0)
+     .execute(&self.pool)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -113,21 +112,20 @@ impl PgOutboxQueue
                                      -> Result<(), AppError>
   {
     sqlx::query(
-      "UPDATE outbox_events \
+                "UPDATE outbox_events \
        SET status = CASE WHEN attempts >= $2 THEN 'dead_letter' ELSE 'pending' END, \
            next_retry_at = $3, \
            last_error = $4, \
            locked_by = NULL, \
            lease_expires_at = NULL \
        WHERE id = $1",
-    )
-    .bind(event_id.0)
-    .bind(max_attempts)
-    .bind(next_retry_at)
-    .bind(error_message)
-    .execute(&self.pool)
-    .await
-    .map_err(db_err)?;
+    ).bind(event_id.0)
+     .bind(max_attempts)
+     .bind(next_retry_at)
+     .bind(error_message)
+     .execute(&self.pool)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -135,16 +133,15 @@ impl PgOutboxQueue
   pub async fn reclaim_stale_leases(&self, max_attempts: i32) -> Result<u64, AppError>
   {
     let res = sqlx::query(
-      "UPDATE outbox_events \
+                          "UPDATE outbox_events \
        SET status = CASE WHEN attempts >= $1 THEN 'dead_letter' ELSE 'pending' END, \
            locked_by = NULL, \
            lease_expires_at = NULL \
        WHERE status = 'processing' AND lease_expires_at < now()",
-    )
-    .bind(max_attempts)
-    .execute(&self.pool)
-    .await
-    .map_err(db_err)?;
+    ).bind(max_attempts)
+              .execute(&self.pool)
+              .await
+              .map_err(db_err)?;
     Ok(res.rows_affected())
   }
 
@@ -152,14 +149,13 @@ impl PgOutboxQueue
   pub async fn retry_dead_letter(&self, event_id: Uuid) -> Result<bool, AppError>
   {
     let res = sqlx::query(
-      "UPDATE outbox_events \
+                          "UPDATE outbox_events \
        SET status = 'pending', attempts = 0, next_retry_at = now(), last_error = NULL \
        WHERE id = $1 AND status = 'dead_letter'",
-    )
-    .bind(event_id)
-    .execute(&self.pool)
-    .await
-    .map_err(db_err)?;
+    ).bind(event_id)
+              .execute(&self.pool)
+              .await
+              .map_err(db_err)?;
     Ok(res.rows_affected() > 0)
   }
 }

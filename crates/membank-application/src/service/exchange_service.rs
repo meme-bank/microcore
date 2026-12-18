@@ -163,7 +163,8 @@ impl<U, C> ExchangeService<U, C>
                      .await?
                      .ok_or(AppError::NotFound("liquidity pool"))?;
 
-    let mut wallets = lock_wallets_sorted(&mut tx, &[cmd.input_wallet_id, cmd.output_wallet_id]).await?;
+    let mut wallets =
+      lock_wallets_sorted(&mut tx, &[cmd.input_wallet_id, cmd.output_wallet_id]).await?;
     let mut input_wallet = wallets.remove(&cmd.input_wallet_id)
                                   .ok_or(AppError::NotFound("input wallet"))?;
     let mut output_wallet = wallets.remove(&cmd.output_wallet_id)
@@ -231,20 +232,20 @@ impl<U, C> ExchangeService<U, C>
     tx.append_ledger_tx(&ledger_tx).await?;
     tx.upsert_candle(&candle).await?;
     tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::AmmSwapExecuted { pool_id: pool.id,
-                                                                                trader_id:
-                                                                                  cmd.trader_id,
-                                                                                input_asset:
-                                                                                  quote.input_asset
-                                                                                       .clone(),
-                                                                                output_asset:
-                                                                                  quote.output_asset
-                                                                                       .clone(),
-                                                                                amount_in:
-                                                                                  quote.amount_in,
-                                                                                amount_out:
-                                                                                  quote.amount_out },
-                                             None))
-      .await?;
+                                                                              trader_id:
+                                                                                cmd.trader_id,
+                                                                              input_asset:
+                                                                                quote.input_asset
+                                                                                     .clone(),
+                                                                              output_asset:
+                                                                                quote.output_asset
+                                                                                     .clone(),
+                                                                              amount_in:
+                                                                                quote.amount_in,
+                                                                              amount_out:
+                                                                                quote.amount_out },
+                                           None))
+    .await?;
 
     tx.commit().await?;
     Ok(quote)
@@ -252,9 +253,7 @@ impl<U, C> ExchangeService<U, C>
 
   /// Разместить ордер в биржевом стакане `OrderBook`, сохранить обновлённый стакан,
   /// обновить свечу по VWAP и опубликовать событие торгов в `Outbox`.
-  pub async fn place_order(&self,
-                           order: Order)
-                           -> Result<(Order, Vec<TradeExecution>), AppError>
+  pub async fn place_order(&self, order: Order) -> Result<(Order, Vec<TradeExecution>), AppError>
   {
     let now = self.clock.now();
     let mut tx = self.uow.begin().await?;

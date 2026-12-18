@@ -324,7 +324,8 @@ impl<U, C> FinanceService<U, C>
                                                                     lot: collateral_lot,
                                                                     liquidation_ltv_bps:
                                                                       cmd.liquidation_ltv_bps,
-                                                                    margin_call_issued_at: None }))?;
+                                                                    margin_call_issued_at:
+                                                                      None }))?;
 
     // Замораживаем залог (может лежать на том же или на отдельном кошельке заёмщика)
     if let Some(ref mut col_w) = collateral_w_separate
@@ -422,7 +423,7 @@ impl<U, C> FinanceService<U, C>
                 membank_domain::entity::finance::loan::LoanStatus::Repaid { .. })
     {
       if let LoanSecurityKind::Secured(ref collateral) = loan.security
-        && let Some(mut hold) = tx.get_hold(collateral.hold_id).await?
+         && let Some(mut hold) = tx.get_hold(collateral.hold_id).await?
       {
         let col_money = extract_currency_money(&hold.lot)?;
         hold.release(now)?;
@@ -496,13 +497,14 @@ impl<U, C> FinanceService<U, C>
                       .unwrap_or_else(CreditScore::initial);
     score.record_default();
 
-    let ledger_tx = LedgerTransaction::simple_transfer(LedgerTransactionKind::Liquidation,
-                                                       loan.borrower_id,
-                                                       loan.lender_id,
-                                                       hold.lot.clone(),
-                                                       None,
-                                                       Some(loan.id.0),
-                                                       Some("Secured loan collateral liquidation".into()))?;
+    let ledger_tx =
+      LedgerTransaction::simple_transfer(LedgerTransactionKind::Liquidation,
+                                         loan.borrower_id,
+                                         loan.lender_id,
+                                         hold.lot.clone(),
+                                         None,
+                                         Some(loan.id.0),
+                                         Some("Secured loan collateral liquidation".into()))?;
 
     tx.save_hold(&hold).await?;
     tx.save_loan(&loan).await?;
@@ -572,8 +574,8 @@ impl<U, C> FinanceService<U, C>
 
     company_w.withdraw(&total_gross)?;
 
-    let mut entries = vec![LedgerEntry::debit(share.issuer_org_id,
-                                              AssetLot::money(total_gross.clone())?)];
+    let mut entries =
+      vec![LedgerEntry::debit(share.issuer_org_id, AssetLot::money(total_gross.clone())?)];
     let mut total_tax = Money::zero(total_gross.currency_code.clone());
     let mut total_net = Money::zero(total_gross.currency_code.clone());
     let mut treasury_w = cmd.treasury_wallet_id.and_then(|id| wallets.remove(&id));
@@ -597,8 +599,7 @@ impl<U, C> FinanceService<U, C>
           }
           (bd.net, bd.tax)
         }
-        _ => (gross_payout.clone(),
-              Money::zero(gross_payout.currency_code.clone())),
+        _ => (gross_payout.clone(), Money::zero(gross_payout.currency_code.clone())),
       };
 
       let _ = tax;

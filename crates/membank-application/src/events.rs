@@ -81,7 +81,8 @@ pub enum OutboxEventKind
   },
   PaymentIntentCancelled
   {
-    intent_id: PaymentIntentId, app_id: AppClientId
+    intent_id: PaymentIntentId,
+    app_id: AppClientId,
   },
   AllowanceDebited
   {

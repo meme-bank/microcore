@@ -124,12 +124,14 @@ impl QueryRoot
   /// Текущий авторизованный пользователь, его `Entitlements` и административная роль (для `/admin`).
   async fn me(&self, ctx: &Context<'_>) -> Option<GqlMe>
   {
-    ctx.data::<AuthenticatedUser>().ok().map(|u| GqlMe { account_id: u.account_id.0,
-                                                         tier: format!("{:?}", u.entitlements.tier),
-                                                         max_wallets:
-                                                           u.entitlements.max_wallets() as i32,
-                                                         admin_role:
-                                                           u.admin_role.map(|r| format!("{r:?}")) })
+    ctx.data::<AuthenticatedUser>().ok().map(|u| {
+                                          GqlMe { account_id: u.account_id.0,
+                                                  tier: format!("{:?}", u.entitlements.tier),
+                                                  max_wallets: u.entitlements.max_wallets()
+                                                               as i32,
+                                                  admin_role: u.admin_role
+                                                               .map(|r| format!("{r:?}")) }
+                                        })
   }
 
   /// Омни-поиск по публичным сущностям (валюты, аккаунты, товары, акции, посты).
@@ -145,12 +147,14 @@ impl QueryRoot
                    .search(&query, entity_types.as_deref(), limit.unwrap_or(15))
                    .await?;
     Ok(hits.into_iter()
-           .map(|h| GqlSearchHit { entity_type: h.entity_type,
-                                   entity_id: h.entity_id,
-                                   title: h.title,
-                                   subtitle: h.subtitle,
-                                   icon_id: h.icon_id,
-                                   score: h.score })
+           .map(|h| {
+             GqlSearchHit { entity_type: h.entity_type,
+                            entity_id: h.entity_id,
+                            title: h.title,
+                            subtitle: h.subtitle,
+                            icon_id: h.icon_id,
+                            score: h.score }
+           })
            .collect())
   }
 
@@ -161,12 +165,14 @@ impl QueryRoot
     let parsed = CurrencyCode::try_from(code)?;
     let mut tx = deps.uow.begin().await?;
     let currency = tx.get_currency(&parsed).await?;
-    Ok(currency.map(|c| GqlCurrency { code: c.code.as_str().to_string(),
-                                      name: c.name,
-                                      issuer_id: c.issuer_id.0,
-                                      exchange_rate_to_leuro: c.exchange_rate_to_leuro,
-                                      fundamental_rate_to_leuro: c.fundamental_rate_to_leuro,
-                                      total_supply: c.total_supply }))
+    Ok(currency.map(|c| {
+                 GqlCurrency { code: c.code.as_str().to_string(),
+                               name: c.name,
+                               issuer_id: c.issuer_id.0,
+                               exchange_rate_to_leuro: c.exchange_rate_to_leuro,
+                               fundamental_rate_to_leuro: c.fundamental_rate_to_leuro,
+                               total_supply: c.total_supply }
+               }))
   }
 }
 
@@ -194,17 +200,16 @@ impl MutationRoot
     let code = CurrencyCode::try_from(currency_code)?;
 
     let svc = TransferService::new(deps.uow.clone(), SystemClock);
-    let receipt = svc.transfer(TransferCommand { actor_id: user.account_id,
-                                                 sender_wallet_id: WalletId(sender_wallet_id),
-                                                 receiver_wallet_id: WalletId(receiver_wallet_id),
-                                                 amount: Money::new_positive(amount, code)?,
-                                                 note_type: TransferNoteType::Personal,
-                                                 tax_jurisdiction_id:
-                                                   tax_jurisdiction_id.map(AccountId),
-                                                 treasury_wallet_id:
-                                                   treasury_wallet_id.map(WalletId),
-                                                 description })
-                     .await?;
+    let receipt =
+      svc.transfer(TransferCommand { actor_id: user.account_id,
+                                     sender_wallet_id: WalletId(sender_wallet_id),
+                                     receiver_wallet_id: WalletId(receiver_wallet_id),
+                                     amount: Money::new_positive(amount, code)?,
+                                     note_type: TransferNoteType::Personal,
+                                     tax_jurisdiction_id: tax_jurisdiction_id.map(AccountId),
+                                     treasury_wallet_id: treasury_wallet_id.map(WalletId),
+                                     description })
+         .await?;
 
     Ok(GqlTransferReceipt { ledger_tx_id: receipt.ledger_tx_id.0,
                             net_transferred: receipt.net_transferred.amount,
@@ -299,9 +304,8 @@ impl MutationRoot
 /// Построить GraphQL-схему с обязательными лимитами глубины (`8`) и сложности (`150`) против DoS.
 pub fn build_schema(deps: GraphqlDeps) -> AppSchema
 {
-  Schema::build(QueryRoot, MutationRoot, EmptySubscription)
-    .data(deps)
-    .limit_depth(8)
-    .limit_complexity(150)
-    .finish()
+  Schema::build(QueryRoot, MutationRoot, EmptySubscription).data(deps)
+                                                           .limit_depth(8)
+                                                           .limit_complexity(150)
+                                                           .finish()
 }

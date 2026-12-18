@@ -15,7 +15,8 @@ pub enum MoneyError
   #[error("Currency mismatch: expected {expected}, got {actual}")]
   CurrencyMismatch
   {
-    expected: CurrencyCode, actual: CurrencyCode
+    expected: CurrencyCode,
+    actual: CurrencyCode,
   },
   #[error("Amount must be positive, got {0}")]
   MustBePositive(Decimal),
@@ -51,7 +52,8 @@ impl Money
     Ok(Self::new(amount, currency_code))
   }
 
-  pub fn new_non_negative(amount: Decimal, currency_code: CurrencyCode) -> Result<Self, MoneyError>
+  pub fn new_non_negative(amount: Decimal, currency_code: CurrencyCode)
+                          -> Result<Self, MoneyError>
   {
     if amount < Decimal::ZERO
     {
@@ -102,7 +104,9 @@ impl Money
 
   pub fn try_mul(&self, factor: Decimal) -> Result<Self, MoneyError>
   {
-    let product = self.amount.checked_mul(factor).ok_or(MoneyError::Overflow)?;
+    let product = self.amount
+                      .checked_mul(factor)
+                      .ok_or(MoneyError::Overflow)?;
     Ok(Self::new(product, self.currency_code.clone()))
   }
 

@@ -336,8 +336,8 @@ impl<'a> TransactionContext for PgTx<'a>
     };
 
     let code_raw: String = row.try_get("code").map_err(db_err)?;
-    let parsed_code = CurrencyCode::try_from(code_raw.trim())
-      .map_err(|e| AppError::Repository(e.to_string()))?;
+    let parsed_code =
+      CurrencyCode::try_from(code_raw.trim()).map_err(|e| AppError::Repository(e.to_string()))?;
     let regime: Json<MonetaryRegime> = row.try_get("regime_json").map_err(db_err)?;
     let reserve_vault: Json<ReserveVault> = row.try_get("reserve_vault_json").map_err(db_err)?;
     let legal_tender_raw: Vec<i64> = row.try_get("legal_tender_ids").map_err(db_err)?;
@@ -363,7 +363,7 @@ impl<'a> TransactionContext for PgTx<'a>
     let legal_tenders: Vec<i64> = currency.legal_tender_ids.iter().map(|a| a.0).collect();
 
     sqlx::query(
-      "INSERT INTO currencies \
+                "INSERT INTO currencies \
        (code, issuer_id, name, regime_json, reserve_vault_json, exchange_rate_to_leuro, \
         fundamental_rate_to_leuro, total_supply, monochrome_icon_id, legal_tender_ids, \
         created_at, last_rate_update) \
@@ -379,53 +379,51 @@ impl<'a> TransactionContext for PgTx<'a>
          monochrome_icon_id = EXCLUDED.monochrome_icon_id, \
          legal_tender_ids = EXCLUDED.legal_tender_ids, \
          last_rate_update = EXCLUDED.last_rate_update",
-    )
-    .bind(currency.code.as_str())
-    .bind(currency.issuer_id.0)
-    .bind(&currency.name)
-    .bind(Json(&currency.regime))
-    .bind(Json(&currency.reserve_vault))
-    .bind(currency.exchange_rate_to_leuro)
-    .bind(currency.fundamental_rate_to_leuro)
-    .bind(currency.total_supply)
-    .bind(currency.monochrome_icon_id)
-    .bind(&legal_tenders)
-    .bind(currency.created_at)
-    .bind(currency.last_rate_update)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(currency.code.as_str())
+     .bind(currency.issuer_id.0)
+     .bind(&currency.name)
+     .bind(Json(&currency.regime))
+     .bind(Json(&currency.reserve_vault))
+     .bind(currency.exchange_rate_to_leuro)
+     .bind(currency.fundamental_rate_to_leuro)
+     .bind(currency.total_supply)
+     .bind(currency.monochrome_icon_id)
+     .bind(&legal_tenders)
+     .bind(currency.created_at)
+     .bind(currency.last_rate_update)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
   async fn append_rate_history(&mut self, item: &CurrencyRateHistoryItem) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO currency_rate_history \
+                "INSERT INTO currency_rate_history \
        (id, currency_code, exchange_rate_to_leuro, fundamental_rate_to_leuro, recorded_at) \
        VALUES ($1, $2, $3, $4, $5)",
-    )
-    .bind(item.id)
-    .bind(item.currency_id.as_str())
-    .bind(item.exchange_rate_to_leuro)
-    .bind(item.fundamental_rate_to_leuro)
-    .bind(item.timestamp)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(item.id)
+     .bind(item.currency_id.as_str())
+     .bind(item.exchange_rate_to_leuro)
+     .bind(item.fundamental_rate_to_leuro)
+     .bind(item.timestamp)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
   async fn get_hold(&mut self, id: HoldId) -> Result<Option<Hold>, AppError>
   {
-    let row = sqlx::query(
-      "SELECT id, owner_id, lot_json, reason_json, status_json, created_at, expires_at \
+    let row =
+      sqlx::query(
+                  "SELECT id, owner_id, lot_json, reason_json, status_json, created_at, expires_at \
        FROM holds WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id.0)
-    .fetch_optional(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+      ).bind(id.0)
+       .fetch_optional(&mut *self.tx)
+       .await
+       .map_err(db_err)?;
 
     let Some(row) = row
     else
@@ -473,19 +471,18 @@ impl<'a> TransactionContext for PgTx<'a>
   {
     let kind_str = format!("{:?}", tx.kind);
     sqlx::query(
-      "INSERT INTO ledger_transactions \
+                "INSERT INTO ledger_transactions \
        (id, kind, initiated_by_app_id, reference_id, description, recorded_at) \
        VALUES ($1, $2, $3, $4, $5, $6)",
-    )
-    .bind(tx.id.0)
-    .bind(kind_str)
-    .bind(tx.initiated_by_app_id.as_ref().map(AppClientId::as_str))
-    .bind(tx.reference_id)
-    .bind(&tx.description)
-    .bind(tx.recorded_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(tx.id.0)
+     .bind(kind_str)
+     .bind(tx.initiated_by_app_id.as_ref().map(AppClientId::as_str))
+     .bind(tx.reference_id)
+     .bind(&tx.description)
+     .bind(tx.recorded_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
 
     for entry in &tx.entries
     {
@@ -515,42 +512,40 @@ impl<'a> TransactionContext for PgTx<'a>
   {
     let note_type_str = format!("{:?}", note.note_type);
     sqlx::query(
-      "INSERT INTO transfer_notes \
+                "INSERT INTO transfer_notes \
        (id, note_type, sender_wallet_id, receiver_wallet_id, amount, currency_code, \
         exchange_rate_at_transfer, initiated_by_app_id, reference_id, description, noted_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
-    )
-    .bind(note.id)
-    .bind(note_type_str)
-    .bind(note.sender_id.0)
-    .bind(note.receiver_id.0)
-    .bind(note.amount.amount)
-    .bind(note.amount.currency_code.as_str())
-    .bind(note.exchange_rate_at_transfer)
-    .bind(note.initiated_by_app_id.as_ref().map(AppClientId::as_str))
-    .bind(note.reference_id)
-    .bind(&note.description)
-    .bind(note.noted_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(note.id)
+     .bind(note_type_str)
+     .bind(note.sender_id.0)
+     .bind(note.receiver_id.0)
+     .bind(note.amount.amount)
+     .bind(note.amount.currency_code.as_str())
+     .bind(note.exchange_rate_at_transfer)
+     .bind(note.initiated_by_app_id.as_ref().map(AppClientId::as_str))
+     .bind(note.reference_id)
+     .bind(&note.description)
+     .bind(note.noted_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
-  async fn get_allowance(&mut self,
-                         id: AllowanceId)
+  async fn get_allowance(&mut self, id: AllowanceId)
                          -> Result<Option<SpendingAllowance>, AppError>
   {
-    let row = sqlx::query(
-      "SELECT id, wallet_id, owner_id, app_id, currency_code, allowed_recipient, \
+    let row =
+      sqlx::query(
+                  "SELECT id, wallet_id, owner_id, app_id, currency_code, allowed_recipient, \
        max_per_tx, max_per_period, period_days, period_window_start, spent_in_period, \
        total_cap, spent_total, can_hold, status_json, created_at, expires_at \
        FROM spending_allowances WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id.0)
-    .fetch_optional(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+      ).bind(id.0)
+       .fetch_optional(&mut *self.tx)
+       .await
+       .map_err(db_err)?;
 
     let Some(row) = row
     else
@@ -561,24 +556,27 @@ impl<'a> TransactionContext for PgTx<'a>
     let app_raw: String = row.try_get("app_id").map_err(db_err)?;
     let app_id = AppClientId::try_from(app_raw).map_err(|e| AppError::Repository(e.to_string()))?;
     let code_raw: String = row.try_get("currency_code").map_err(db_err)?;
-    let currency_code = CurrencyCode::try_from(code_raw.trim())
-      .map_err(|e| AppError::Repository(e.to_string()))?;
+    let currency_code =
+      CurrencyCode::try_from(code_raw.trim()).map_err(|e| AppError::Repository(e.to_string()))?;
     let status: Json<AllowanceStatus> = row.try_get("status_json").map_err(db_err)?;
     let period_days: i32 = row.try_get("period_days").map_err(db_err)?;
     let allowed_recipient: Option<i64> = row.try_get("allowed_recipient").map_err(db_err)?;
 
     Ok(Some(SpendingAllowance { id: AllowanceId(row.try_get("id").map_err(db_err)?),
-                                wallet_id: WalletId(row.try_get("wallet_id").map_err(db_err)?),
+                                wallet_id: WalletId(row.try_get("wallet_id")
+                                                       .map_err(db_err)?),
                                 owner_id: AccountId(row.try_get("owner_id").map_err(db_err)?),
                                 app_id,
                                 currency_code,
                                 allowed_recipient: allowed_recipient.map(AccountId),
                                 max_per_tx: row.try_get("max_per_tx").map_err(db_err)?,
-                                max_per_period: row.try_get("max_per_period").map_err(db_err)?,
+                                max_per_period: row.try_get("max_per_period")
+                                                   .map_err(db_err)?,
                                 period_days: period_days as u32,
                                 period_window_start: row.try_get("period_window_start")
                                                         .map_err(db_err)?,
-                                spent_in_period: row.try_get("spent_in_period").map_err(db_err)?,
+                                spent_in_period: row.try_get("spent_in_period")
+                                                    .map_err(db_err)?,
                                 total_cap: row.try_get("total_cap").map_err(db_err)?,
                                 spent_total: row.try_get("spent_total").map_err(db_err)?,
                                 can_hold: row.try_get("can_hold").map_err(db_err)?,
@@ -590,7 +588,7 @@ impl<'a> TransactionContext for PgTx<'a>
   async fn save_allowance(&mut self, allowance: &SpendingAllowance) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO spending_allowances \
+                "INSERT INTO spending_allowances \
        (id, wallet_id, owner_id, app_id, currency_code, allowed_recipient, max_per_tx, \
         max_per_period, period_days, period_window_start, spent_in_period, total_cap, \
         spent_total, can_hold, status_json, created_at, expires_at) \
@@ -600,27 +598,26 @@ impl<'a> TransactionContext for PgTx<'a>
          spent_in_period = EXCLUDED.spent_in_period, \
          spent_total = EXCLUDED.spent_total, \
          status_json = EXCLUDED.status_json",
-    )
-    .bind(allowance.id.0)
-    .bind(allowance.wallet_id.0)
-    .bind(allowance.owner_id.0)
-    .bind(allowance.app_id.as_str())
-    .bind(allowance.currency_code.as_str())
-    .bind(allowance.allowed_recipient.map(|a| a.0))
-    .bind(allowance.max_per_tx)
-    .bind(allowance.max_per_period)
-    .bind(allowance.period_days as i32)
-    .bind(allowance.period_window_start)
-    .bind(allowance.spent_in_period)
-    .bind(allowance.total_cap)
-    .bind(allowance.spent_total)
-    .bind(allowance.can_hold)
-    .bind(Json(&allowance.status))
-    .bind(allowance.created_at)
-    .bind(allowance.expires_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(allowance.id.0)
+     .bind(allowance.wallet_id.0)
+     .bind(allowance.owner_id.0)
+     .bind(allowance.app_id.as_str())
+     .bind(allowance.currency_code.as_str())
+     .bind(allowance.allowed_recipient.map(|a| a.0))
+     .bind(allowance.max_per_tx)
+     .bind(allowance.max_per_period)
+     .bind(allowance.period_days as i32)
+     .bind(allowance.period_window_start)
+     .bind(allowance.spent_in_period)
+     .bind(allowance.total_cap)
+     .bind(allowance.spent_total)
+     .bind(allowance.can_hold)
+     .bind(Json(&allowance.status))
+     .bind(allowance.created_at)
+     .bind(allowance.expires_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -669,26 +666,25 @@ impl<'a> TransactionContext for PgTx<'a>
     };
 
     sqlx::query(
-      "INSERT INTO payment_intents \
+                "INSERT INTO payment_intents \
        (id, app_id, merchant_id, lot_json, capture_mode, idempotency_key, description, \
         status_json, created_at, expires_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
        ON CONFLICT (id) DO UPDATE SET \
          status_json = EXCLUDED.status_json",
-    )
-    .bind(intent.id.0)
-    .bind(intent.app_id.as_str())
-    .bind(intent.merchant_id.0)
-    .bind(Json(&intent.lot))
-    .bind(mode)
-    .bind(&intent.idempotency_key)
-    .bind(&intent.description)
-    .bind(Json(&intent.status))
-    .bind(intent.created_at)
-    .bind(intent.expires_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(intent.id.0)
+     .bind(intent.app_id.as_str())
+     .bind(intent.merchant_id.0)
+     .bind(Json(&intent.lot))
+     .bind(mode)
+     .bind(&intent.idempotency_key)
+     .bind(&intent.description)
+     .bind(Json(&intent.status))
+     .bind(intent.created_at)
+     .bind(intent.expires_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -698,14 +694,13 @@ impl<'a> TransactionContext for PgTx<'a>
                                   -> Result<Option<IdempotencyRecord>, AppError>
   {
     let row = sqlx::query(
-      "SELECT app_id, key, response_json, created_at \
+                          "SELECT app_id, key, response_json, created_at \
        FROM idempotency_keys WHERE app_id = $1 AND key = $2",
-    )
-    .bind(app_id.as_str())
-    .bind(key)
-    .fetch_optional(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(app_id.as_str())
+              .bind(key)
+              .fetch_optional(&mut *self.tx)
+              .await
+              .map_err(db_err)?;
 
     let Some(row) = row
     else
@@ -714,12 +709,14 @@ impl<'a> TransactionContext for PgTx<'a>
     };
 
     let app_raw: String = row.try_get("app_id").map_err(db_err)?;
-    let parsed_app = AppClientId::try_from(app_raw).map_err(|e| AppError::Repository(e.to_string()))?;
+    let parsed_app =
+      AppClientId::try_from(app_raw).map_err(|e| AppError::Repository(e.to_string()))?;
     let payload: Json<serde_json::Value> = row.try_get("response_json").map_err(db_err)?;
 
     Ok(Some(IdempotencyRecord { app_id: parsed_app,
                                 key: row.try_get("key").map_err(db_err)?,
-                                response_json: serde_json::to_string(&payload.0).map_err(json_err)?,
+                                response_json:
+                                  serde_json::to_string(&payload.0).map_err(json_err)?,
                                 created_at: row.try_get("created_at").map_err(db_err)? }))
   }
 
@@ -727,17 +724,16 @@ impl<'a> TransactionContext for PgTx<'a>
   {
     let val: serde_json::Value = serde_json::from_str(&record.response_json).map_err(json_err)?;
     sqlx::query(
-      "INSERT INTO idempotency_keys (app_id, key, response_json, created_at) \
+                "INSERT INTO idempotency_keys (app_id, key, response_json, created_at) \
        VALUES ($1, $2, $3, $4) \
        ON CONFLICT (app_id, key) DO NOTHING",
-    )
-    .bind(record.app_id.as_str())
-    .bind(&record.key)
-    .bind(Json(val))
-    .bind(record.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(record.app_id.as_str())
+     .bind(&record.key)
+     .bind(Json(val))
+     .bind(record.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -762,16 +758,19 @@ impl<'a> TransactionContext for PgTx<'a>
     };
 
     let active_rates: Json<TaxRates> = row.try_get("active_rates_json").map_err(db_err)?;
-    let pending: Option<Json<PendingTaxChange>> = row.try_get("pending_change_json").map_err(db_err)?;
+    let pending: Option<Json<PendingTaxChange>> =
+      row.try_get("pending_change_json").map_err(db_err)?;
     let ceiling_raw: i32 = row.try_get("max_allowed_tax_bps").map_err(db_err)?;
 
-    Ok(Some(TaxPolicy { jurisdiction_id: AccountId(row.try_get("jurisdiction_id").map_err(db_err)?),
+    Ok(Some(TaxPolicy { jurisdiction_id: AccountId(row.try_get("jurisdiction_id")
+                                                      .map_err(db_err)?),
                         treasury_account_id: AccountId(row.try_get("treasury_account_id")
                                                           .map_err(db_err)?),
                         active_rates: active_rates.0,
                         pending_change: pending.map(|p| p.0),
                         max_allowed_tax_bps: BasisPoints::new(ceiling_raw as u32)?,
-                        notice_period_hours: row.try_get("notice_period_hours").map_err(db_err)? }))
+                        notice_period_hours: row.try_get("notice_period_hours")
+                                                .map_err(db_err)? }))
   }
 
   async fn get_liquidity_pool(&mut self, id: PoolId) -> Result<Option<LiquidityPool>, AppError>
@@ -835,16 +834,15 @@ impl<'a> TransactionContext for PgTx<'a>
   {
     let key = pair_key(&book.pair)?;
     sqlx::query(
-      "INSERT INTO order_books (pair_key, pair_json, state_json, updated_at) \
+                "INSERT INTO order_books (pair_key, pair_json, state_json, updated_at) \
        VALUES ($1, $2, $3, now()) \
        ON CONFLICT (pair_key) DO UPDATE SET state_json = EXCLUDED.state_json, updated_at = now()",
-    )
-    .bind(key)
-    .bind(Json(&book.pair))
-    .bind(Json(book))
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(key)
+     .bind(Json(&book.pair))
+     .bind(Json(book))
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -871,24 +869,23 @@ impl<'a> TransactionContext for PgTx<'a>
   {
     let is_active = matches!(listing.status, ListingStatus::Active);
     sqlx::query(
-      "INSERT INTO listings \
+                "INSERT INTO listings \
        (id, seller_id, jurisdiction_id, remaining_stock, is_active, state_json, created_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7) \
        ON CONFLICT (id) DO UPDATE SET \
          remaining_stock = EXCLUDED.remaining_stock, \
          is_active = EXCLUDED.is_active, \
          state_json = EXCLUDED.state_json",
-    )
-    .bind(listing.id.0)
-    .bind(listing.seller_id.0)
-    .bind(listing.jurisdiction_id.map(|a| a.0))
-    .bind(listing.remaining_stock as i32)
-    .bind(is_active)
-    .bind(Json(listing))
-    .bind(listing.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(listing.id.0)
+     .bind(listing.seller_id.0)
+     .bind(listing.jurisdiction_id.map(|a| a.0))
+     .bind(listing.remaining_stock as i32)
+     .bind(is_active)
+     .bind(Json(listing))
+     .bind(listing.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -902,7 +899,7 @@ impl<'a> TransactionContext for PgTx<'a>
     };
 
     sqlx::query(
-      "INSERT INTO market_candles \
+                "INSERT INTO market_candles \
        (pair_key, interval_kind, bucket_start, pair_json, open_price, high_price, low_price, \
         close_price, volume_base, volume_quote, fundamental_rate) \
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) \
@@ -913,31 +910,30 @@ impl<'a> TransactionContext for PgTx<'a>
          volume_base = market_candles.volume_base + EXCLUDED.volume_base, \
          volume_quote = market_candles.volume_quote + EXCLUDED.volume_quote, \
          fundamental_rate = COALESCE(EXCLUDED.fundamental_rate, market_candles.fundamental_rate)",
-    )
-    .bind(key)
-    .bind(interval)
-    .bind(candle.bucket_start)
-    .bind(Json(&candle.pair))
-    .bind(candle.open)
-    .bind(candle.high)
-    .bind(candle.low)
-    .bind(candle.close)
-    .bind(candle.volume_base)
-    .bind(candle.volume_quote)
-    .bind(candle.fundamental_rate)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(key)
+     .bind(interval)
+     .bind(candle.bucket_start)
+     .bind(Json(&candle.pair))
+     .bind(candle.open)
+     .bind(candle.high)
+     .bind(candle.low)
+     .bind(candle.close)
+     .bind(candle.volume_base)
+     .bind(candle.volume_quote)
+     .bind(candle.fundamental_rate)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
   async fn get_blueprint(&mut self, id: BlueprintId) -> Result<Option<BlueprintItem>, AppError>
   {
-    let row = sqlx::query("SELECT state_json FROM blueprints WHERE id = $1")
-      .bind(id.0)
-      .fetch_optional(&mut *self.tx)
-      .await
-      .map_err(db_err)?;
+    let row =
+      sqlx::query("SELECT state_json FROM blueprints WHERE id = $1").bind(id.0)
+                                                                    .fetch_optional(&mut *self.tx)
+                                                                    .await
+                                                                    .map_err(db_err)?;
 
     match row
     {
@@ -956,14 +952,13 @@ impl<'a> TransactionContext for PgTx<'a>
                               -> Result<Option<InventoryItem>, AppError>
   {
     let row = sqlx::query(
-      "SELECT owner_id, blueprint_id, available_json, held_json, owned_since \
+                          "SELECT owner_id, blueprint_id, available_json, held_json, owned_since \
        FROM inventory_items WHERE owner_id = $1 AND blueprint_id = $2 FOR UPDATE",
-    )
-    .bind(owner_id.0)
-    .bind(blueprint_id.0)
-    .fetch_optional(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(owner_id.0)
+              .bind(blueprint_id.0)
+              .fetch_optional(&mut *self.tx)
+              .await
+              .map_err(db_err)?;
 
     let Some(row) = row
     else
@@ -974,7 +969,8 @@ impl<'a> TransactionContext for PgTx<'a>
     let available: Json<QuantityType> = row.try_get("available_json").map_err(db_err)?;
     let held: Json<QuantityType> = row.try_get("held_json").map_err(db_err)?;
 
-    Ok(Some(InventoryItem { blueprint_id: BlueprintId(row.try_get("blueprint_id").map_err(db_err)?),
+    Ok(Some(InventoryItem { blueprint_id: BlueprintId(row.try_get("blueprint_id")
+                                                         .map_err(db_err)?),
                             owner_id: AccountId(row.try_get("owner_id").map_err(db_err)?),
                             available: available.0,
                             held: held.0,
@@ -1024,7 +1020,8 @@ impl<'a> TransactionContext for PgTx<'a>
     let hold_raw: Option<Uuid> = row.try_get("hold_id").map_err(db_err)?;
 
     Ok(Some(ItemInstance { id: ItemInstanceId(row.try_get("id").map_err(db_err)?),
-                           blueprint_id: BlueprintId(row.try_get("blueprint_id").map_err(db_err)?),
+                           blueprint_id: BlueprintId(row.try_get("blueprint_id")
+                                                        .map_err(db_err)?),
                            owner_id: AccountId(row.try_get("owner_id").map_err(db_err)?),
                            creator_id: AccountId(row.try_get("creator_id").map_err(db_err)?),
                            current_health: row.try_get("current_health").map_err(db_err)?,
@@ -1090,23 +1087,22 @@ impl<'a> TransactionContext for PgTx<'a>
     };
 
     sqlx::query(
-      "INSERT INTO craft_jobs \
+                "INSERT INTO craft_jobs \
        (id, producer_id, blueprint_id, status_kind, completes_at, state_json, started_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7) \
        ON CONFLICT (id) DO UPDATE SET \
          status_kind = EXCLUDED.status_kind, \
          state_json = EXCLUDED.state_json",
-    )
-    .bind(job.id.0)
-    .bind(job.producer_id.0)
-    .bind(job.blueprint_id.0)
-    .bind(status_kind)
-    .bind(job.completes_at)
-    .bind(Json(job))
-    .bind(job.started_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(job.id.0)
+     .bind(job.producer_id.0)
+     .bind(job.blueprint_id.0)
+     .bind(status_kind)
+     .bind(job.completes_at)
+     .bind(Json(job))
+     .bind(job.started_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1134,22 +1130,21 @@ impl<'a> TransactionContext for PgTx<'a>
   async fn save_resource_node(&mut self, node: &ResourceNode) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO resource_nodes \
+                "INSERT INTO resource_nodes \
        (id, jurisdiction_state_id, resource_blueprint_id, name, state_json, created_at) \
        VALUES ($1, $2, $3, $4, $5, $6) \
        ON CONFLICT (id) DO UPDATE SET \
          name = EXCLUDED.name, \
          state_json = EXCLUDED.state_json",
-    )
-    .bind(node.id.0)
-    .bind(node.jurisdiction_state_id.0)
-    .bind(node.resource_blueprint_id.0)
-    .bind(&node.name)
-    .bind(Json(node))
-    .bind(node.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(node.id.0)
+     .bind(node.jurisdiction_state_id.0)
+     .bind(node.resource_blueprint_id.0)
+     .bind(&node.name)
+     .bind(Json(node))
+     .bind(node.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1177,26 +1172,24 @@ impl<'a> TransactionContext for PgTx<'a>
   async fn save_service_contract(&mut self, contract: &ServiceContract) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO service_contracts \
+                "INSERT INTO service_contracts \
        (id, client_id, contractor_id, arbiter_id, deadline_at, state_json, created_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7) \
        ON CONFLICT (id) DO UPDATE SET state_json = EXCLUDED.state_json",
-    )
-    .bind(contract.id.0)
-    .bind(contract.client_id.0)
-    .bind(contract.contractor_id.0)
-    .bind(contract.arbiter_id.map(|a| a.0))
-    .bind(contract.deadline_at)
-    .bind(Json(contract))
-    .bind(contract.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(contract.id.0)
+     .bind(contract.client_id.0)
+     .bind(contract.contractor_id.0)
+     .bind(contract.arbiter_id.map(|a| a.0))
+     .bind(contract.deadline_at)
+     .bind(Json(contract))
+     .bind(contract.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
-  async fn get_subscription(&mut self,
-                            id: SubscriptionId)
+  async fn get_subscription(&mut self, id: SubscriptionId)
                             -> Result<Option<Subscription>, AppError>
   {
     let row = sqlx::query("SELECT state_json FROM subscriptions WHERE id = $1 FOR UPDATE")
@@ -1221,24 +1214,23 @@ impl<'a> TransactionContext for PgTx<'a>
     let is_chargeable = matches!(sub.status,
                                  SubscriptionStatus::Active | SubscriptionStatus::PastDue { .. });
     sqlx::query(
-      "INSERT INTO subscriptions \
+                "INSERT INTO subscriptions \
        (id, payer_id, payee_id, is_chargeable, next_charge_at, state_json, created_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7) \
        ON CONFLICT (id) DO UPDATE SET \
          is_chargeable = EXCLUDED.is_chargeable, \
          next_charge_at = EXCLUDED.next_charge_at, \
          state_json = EXCLUDED.state_json",
-    )
-    .bind(sub.id.0)
-    .bind(sub.payer_id.0)
-    .bind(sub.payee_id.0)
-    .bind(is_chargeable)
-    .bind(sub.next_charge_at)
-    .bind(Json(sub))
-    .bind(sub.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(sub.id.0)
+     .bind(sub.payer_id.0)
+     .bind(sub.payee_id.0)
+     .bind(is_chargeable)
+     .bind(sub.next_charge_at)
+     .bind(Json(sub))
+     .bind(sub.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1266,18 +1258,17 @@ impl<'a> TransactionContext for PgTx<'a>
   async fn save_bank_profile(&mut self, bank: &BankProfile) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO bank_profiles \
+                "INSERT INTO bank_profiles \
        (organization_id, regulator_jurisdiction_id, state_json, licensed_at) \
        VALUES ($1, $2, $3, $4) \
        ON CONFLICT (organization_id) DO UPDATE SET state_json = EXCLUDED.state_json",
-    )
-    .bind(bank.organization_id.0)
-    .bind(bank.regulator_jurisdiction_id.0)
-    .bind(Json(bank))
-    .bind(bank.licensed_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(bank.organization_id.0)
+     .bind(bank.regulator_jurisdiction_id.0)
+     .bind(Json(bank))
+     .bind(bank.licensed_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1345,25 +1336,26 @@ impl<'a> TransactionContext for PgTx<'a>
   {
     let is_active = matches!(loan.status, LoanStatus::Active);
     sqlx::query(
-      "INSERT INTO loans (id, lender_id, borrower_id, is_active, state_json, created_at) \
+                "INSERT INTO loans (id, lender_id, borrower_id, is_active, state_json, created_at) \
        VALUES ($1, $2, $3, $4, $5, $6) \
        ON CONFLICT (id) DO UPDATE SET \
          is_active = EXCLUDED.is_active, \
          state_json = EXCLUDED.state_json",
-    )
-    .bind(loan.id.0)
-    .bind(loan.lender_id.0)
-    .bind(loan.borrower_id.0)
-    .bind(is_active)
-    .bind(Json(loan))
-    .bind(loan.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(loan.id.0)
+     .bind(loan.lender_id.0)
+     .bind(loan.borrower_id.0)
+     .bind(is_active)
+     .bind(Json(loan))
+     .bind(loan.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
-  async fn get_credit_score(&mut self, account_id: AccountId) -> Result<Option<CreditScore>, AppError>
+  async fn get_credit_score(&mut self,
+                            account_id: AccountId)
+                            -> Result<Option<CreditScore>, AppError>
   {
     let row = sqlx::query("SELECT score FROM credit_scores WHERE account_id = $1")
       .bind(account_id.0)
@@ -1388,15 +1380,14 @@ impl<'a> TransactionContext for PgTx<'a>
                              -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO credit_scores (account_id, score, updated_at) \
+                "INSERT INTO credit_scores (account_id, score, updated_at) \
        VALUES ($1, $2, now()) \
        ON CONFLICT (account_id) DO UPDATE SET score = EXCLUDED.score, updated_at = now()",
-    )
-    .bind(account_id.0)
-    .bind(score.value() as i16)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(account_id.0)
+     .bind(score.value() as i16)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1422,18 +1413,17 @@ impl<'a> TransactionContext for PgTx<'a>
   async fn save_equity_share(&mut self, share: &EquityShare) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO equity_shares (id, issuer_org_id, ticker, state_json, created_at) \
+                "INSERT INTO equity_shares (id, issuer_org_id, ticker, state_json, created_at) \
        VALUES ($1, $2, $3, $4, $5) \
        ON CONFLICT (id) DO UPDATE SET state_json = EXCLUDED.state_json",
-    )
-    .bind(share.id.0)
-    .bind(share.issuer_org_id.0)
-    .bind(&share.ticker)
-    .bind(Json(share))
-    .bind(share.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(share.id.0)
+     .bind(share.issuer_org_id.0)
+     .bind(&share.ticker)
+     .bind(Json(share))
+     .bind(share.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1485,19 +1475,18 @@ impl<'a> TransactionContext for PgTx<'a>
   {
     let sk = scope_key(snapshot.scope);
     sqlx::query(
-      "INSERT INTO macro_snapshots (game_month_id, scope_key, state_json, recorded_at) \
+                "INSERT INTO macro_snapshots (game_month_id, scope_key, state_json, recorded_at) \
        VALUES ($1, $2, $3, $4) \
        ON CONFLICT (game_month_id, scope_key) DO UPDATE SET \
          state_json = EXCLUDED.state_json, \
          recorded_at = EXCLUDED.recorded_at",
-    )
-    .bind(snapshot.game_month_id as i64)
-    .bind(sk)
-    .bind(Json(snapshot))
-    .bind(snapshot.recorded_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(snapshot.game_month_id as i64)
+     .bind(sk)
+     .bind(Json(snapshot))
+     .bind(snapshot.recorded_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1506,7 +1495,7 @@ impl<'a> TransactionContext for PgTx<'a>
                                    -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO account_net_worth_snapshots \
+                "INSERT INTO account_net_worth_snapshots \
        (account_id, game_month_id, wallets_mlc, deposits_mlc, securities_mlc, inventory_mlc, \
         debts_mlc, recorded_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
@@ -1517,34 +1506,32 @@ impl<'a> TransactionContext for PgTx<'a>
          inventory_mlc = EXCLUDED.inventory_mlc, \
          debts_mlc = EXCLUDED.debts_mlc, \
          recorded_at = EXCLUDED.recorded_at",
-    )
-    .bind(snapshot.account_id.0)
-    .bind(snapshot.game_month_id as i64)
-    .bind(snapshot.wallets_mlc)
-    .bind(snapshot.deposits_mlc)
-    .bind(snapshot.securities_mlc)
-    .bind(snapshot.inventory_mlc)
-    .bind(snapshot.debts_mlc)
-    .bind(snapshot.recorded_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(snapshot.account_id.0)
+     .bind(snapshot.game_month_id as i64)
+     .bind(snapshot.wallets_mlc)
+     .bind(snapshot.deposits_mlc)
+     .bind(snapshot.securities_mlc)
+     .bind(snapshot.inventory_mlc)
+     .bind(snapshot.debts_mlc)
+     .bind(snapshot.recorded_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
   async fn append_outbox_event(&mut self, event: &OutboxEvent) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO outbox_events (id, kind_json, target_app_id, created_at) \
+                "INSERT INTO outbox_events (id, kind_json, target_app_id, created_at) \
        VALUES ($1, $2, $3, $4)",
-    )
-    .bind(event.id.0)
-    .bind(Json(&event.kind))
-    .bind(event.target_app_id.as_ref().map(AppClientId::as_str))
-    .bind(event.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(event.id.0)
+     .bind(Json(&event.kind))
+     .bind(event.target_app_id.as_ref().map(AppClientId::as_str))
+     .bind(event.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 

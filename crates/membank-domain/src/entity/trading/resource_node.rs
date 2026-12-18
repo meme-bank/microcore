@@ -69,12 +69,14 @@ pub enum ResourceNodeError
   #[error("Requested extraction {requested} exceeds license remaining quota {remaining}")]
   ExceedsLicenseQuota
   {
-    requested: Decimal, remaining: Decimal
+    requested: Decimal,
+    remaining: Decimal,
   },
   #[error("Requested extraction {requested} exceeds node remaining monthly capacity {remaining}")]
   ExceedsNodeCapacity
   {
-    requested: Decimal, remaining: Decimal
+    requested: Decimal,
+    remaining: Decimal,
   },
   #[error("Rate calculation error: {0}")]
   Rate(#[from] RateError),
@@ -184,16 +186,14 @@ impl ResourceNode
     }
     else
     {
-      let license = self.licenses
-                        .iter_mut()
-                        .find(|l| {
-                          l.licensee_id == actor_id
-                          && !l.expires_at.is_some_and(|exp| now >= exp)
-                        })
-                        .ok_or(ResourceNodeError::NoActiveLicense(actor_id))?;
+      let license =
+        self.licenses
+            .iter_mut()
+            .find(|l| l.licensee_id == actor_id && !l.expires_at.is_some_and(|exp| now >= exp))
+            .ok_or(ResourceNodeError::NoActiveLicense(actor_id))?;
 
-      let license_remaining = (license.monthly_quota_limit - license.extracted_this_month)
-        .max(Decimal::ZERO);
+      let license_remaining =
+        (license.monthly_quota_limit - license.extracted_this_month).max(Decimal::ZERO);
       if requested > license_remaining
       {
         return Err(ResourceNodeError::ExceedsLicenseQuota { requested,

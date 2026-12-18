@@ -78,13 +78,12 @@ async fn deliver_event(pool: &PgPool,
   };
 
   let row = sqlx::query(
-    "SELECT webhook_url, webhook_secret_enc, is_active \
+                        "SELECT webhook_url, webhook_secret_enc, is_active \
      FROM merchant_configs WHERE app_id = $1",
-  )
-  .bind(app_id.as_str())
-  .fetch_optional(pool)
-  .await
-  .map_err(|e| format!("failed to load merchant_config: {e}"))?;
+  ).bind(app_id.as_str())
+            .fetch_optional(pool)
+            .await
+            .map_err(|e| format!("failed to load merchant_config: {e}"))?;
 
   let Some(row) = row
   else
@@ -142,8 +141,7 @@ async fn deliver_event(pool: &PgPool,
                               Some(status_code),
                               latency_ms,
                               None,
-                              true)
-        .await;
+                              true).await;
       Ok(())
     }
     Ok(r) =>
@@ -163,8 +161,7 @@ async fn deliver_event(pool: &PgPool,
                               Some(status_code),
                               latency_ms,
                               Some(&excerpt),
-                              false)
-        .await;
+                              false).await;
       Err(format!("webhook HTTP {status_code}: {excerpt}"))
     }
     Err(e) =>
@@ -178,8 +175,7 @@ async fn deliver_event(pool: &PgPool,
                               None,
                               latency_ms,
                               Some(&msg),
-                              false)
-        .await;
+                              false).await;
       Err(msg)
     }
   }
@@ -198,22 +194,21 @@ async fn record_delivery(pool: &PgPool,
                          -> Result<(), sqlx::Error>
 {
   sqlx::query(
-    "INSERT INTO webhook_deliveries \
+              "INSERT INTO webhook_deliveries \
      (id, outbox_event_id, app_id, webhook_url, attempt_number, http_status, latency_ms, \
       response_excerpt, succeeded) \
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
-  )
-  .bind(Uuid::now_v7())
-  .bind(outbox_event_id)
-  .bind(app_id)
-  .bind(webhook_url)
-  .bind(attempt_number)
-  .bind(http_status)
-  .bind(latency_ms)
-  .bind(response_excerpt)
-  .bind(succeeded)
-  .execute(pool)
-  .await?;
+  ).bind(Uuid::now_v7())
+   .bind(outbox_event_id)
+   .bind(app_id)
+   .bind(webhook_url)
+   .bind(attempt_number)
+   .bind(http_status)
+   .bind(latency_ms)
+   .bind(response_excerpt)
+   .bind(succeeded)
+   .execute(pool)
+   .await?;
   Ok(())
 }
 
@@ -221,15 +216,13 @@ async fn run_daemon(pool: PgPool, allow_http_dev: bool)
 {
   let worker_id = format!("worker-{}", Uuid::now_v7());
   let outbox = PgOutboxQueue::new(pool.clone());
-  let http = Client::builder()
-    .timeout(Duration::from_secs(5))
-    .redirect(reqwest::redirect::Policy::none())
-    .build()
-    .expect("failed to build HTTP client");
+  let http = Client::builder().timeout(Duration::from_secs(5))
+                              .redirect(reqwest::redirect::Policy::none())
+                              .build()
+                              .expect("failed to build HTTP client");
 
-  let mut listener = PgListener::connect_with(&pool)
-    .await
-    .expect("failed to start PgListener");
+  let mut listener = PgListener::connect_with(&pool).await
+                                                    .expect("failed to start PgListener");
   listener.listen("outbox_new")
           .await
           .expect("failed to LISTEN outbox_new");
@@ -331,10 +324,10 @@ async fn run_audit_ledger(pool: &PgPool)
   .await
   .unwrap_or(-1);
 
-  let ledger_tx_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions")
-    .fetch_one(pool)
-    .await
-    .unwrap_or(-1);
+  let ledger_tx_count: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions").fetch_one(pool)
+                                                                  .await
+                                                                  .unwrap_or(-1);
 
   let report = serde_json::json!({
     "ok": negative_wallets == 0,
@@ -351,26 +344,27 @@ async fn run_audit_ledger(pool: &PgPool)
 
 async fn run_monthly_tick(pool: &PgPool, game_month_id: i64)
 {
-  let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock($1)")
-    .bind(MONTHLY_TICK_ADVISORY_LOCK_KEY)
-    .fetch_one(pool)
-    .await
-    .expect("advisory lock query failed");
+  let locked: bool =
+    sqlx::query_scalar("SELECT pg_try_advisory_lock($1)").bind(MONTHLY_TICK_ADVISORY_LOCK_KEY)
+                                                         .fetch_one(pool)
+                                                         .await
+                                                         .expect("advisory lock query failed");
 
   if !locked
   {
-    tracing::warn!(game_month_id, "monthly tick already running on another worker");
+    tracing::warn!(game_month_id,
+                   "monthly tick already running on another worker");
     return;
   }
 
-  let inserted = sqlx::query(
-    "INSERT INTO game_calendar_ticks (game_month_id, status) VALUES ($1, 'running') \
+  let inserted =
+    sqlx::query(
+                "INSERT INTO game_calendar_ticks (game_month_id, status) VALUES ($1, 'running') \
      ON CONFLICT (game_month_id) DO NOTHING",
-  )
-  .bind(game_month_id)
-  .execute(pool)
-  .await
-  .expect("failed to insert game_calendar_ticks");
+    ).bind(game_month_id)
+     .execute(pool)
+     .await
+     .expect("failed to insert game_calendar_ticks");
 
   if inserted.rows_affected() == 0
   {
@@ -380,20 +374,18 @@ async fn run_monthly_tick(pool: &PgPool, game_month_id: i64)
   {
     tracing::info!(game_month_id, "executing monthly calendar tick");
     sqlx::query(
-      "UPDATE game_calendar_ticks SET status = 'completed', completed_at = now() \
+                "UPDATE game_calendar_ticks SET status = 'completed', completed_at = now() \
        WHERE game_month_id = $1",
-    )
-    .bind(game_month_id)
-    .execute(pool)
-    .await
-    .expect("failed to finalize game_calendar_ticks");
+    ).bind(game_month_id)
+     .execute(pool)
+     .await
+     .expect("failed to finalize game_calendar_ticks");
     tracing::info!(game_month_id, "monthly calendar tick completed");
   }
 
-  let _ = sqlx::query("SELECT pg_advisory_unlock($1)")
-    .bind(MONTHLY_TICK_ADVISORY_LOCK_KEY)
-    .execute(pool)
-    .await;
+  let _ = sqlx::query("SELECT pg_advisory_unlock($1)").bind(MONTHLY_TICK_ADVISORY_LOCK_KEY)
+                                                      .execute(pool)
+                                                      .await;
 }
 
 #[tokio::main]
@@ -413,18 +405,16 @@ async fn main()
       std::process::exit(1);
     }
   };
-  let allow_http_dev = matches!(env::var("ALLOW_HTTP_WEBHOOKS_DEV")
-                                  .unwrap_or_default()
-                                  .to_ascii_lowercase()
-                                  .as_str(),
+  let allow_http_dev = matches!(env::var("ALLOW_HTTP_WEBHOOKS_DEV").unwrap_or_default()
+                                                                   .to_ascii_lowercase()
+                                                                   .as_str(),
                                 "1" | "true" | "yes");
 
-  let pool = PgPoolOptions::new()
-    .max_connections(10)
-    .acquire_timeout(Duration::from_secs(5))
-    .connect(&database_url)
-    .await
-    .expect("failed to connect to PostgreSQL");
+  let pool = PgPoolOptions::new().max_connections(10)
+                                 .acquire_timeout(Duration::from_secs(5))
+                                 .connect(&database_url)
+                                 .await
+                                 .expect("failed to connect to PostgreSQL");
 
   let args: Vec<String> = env::args().collect();
   let cmd = args.get(1).map(String::as_str).unwrap_or("daemon");
@@ -434,15 +424,15 @@ async fn main()
     "daemon" => run_daemon(pool, allow_http_dev).await,
     "migrate" =>
     {
-      run_migrations(&pool)
-        .await
-        .expect("failed to apply migrations");
+      run_migrations(&pool).await
+                           .expect("failed to apply migrations");
       tracing::info!("migrations applied successfully");
     }
     "audit-ledger" => run_audit_ledger(&pool).await,
     "dlq-retry" =>
     {
-      let raw = args.get(2).expect("usage: membank-worker dlq-retry <event-uuid>");
+      let raw = args.get(2)
+                    .expect("usage: membank-worker dlq-retry <event-uuid>");
       let id = Uuid::parse_str(raw).expect("invalid UUID");
       let outbox = PgOutboxQueue::new(pool);
       let ok = outbox.retry_dead_letter(id)

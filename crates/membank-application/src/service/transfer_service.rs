@@ -134,47 +134,44 @@ impl<U, C> TransferService<U, C>
     let mut sender = sender;
     sender.withdraw(&cmd.amount)?;
 
-    let mut entries = vec![LedgerEntry::debit(sender.owner_id,
-                                              AssetLot::money(cmd.amount.clone())?)];
+    let mut entries =
+      vec![LedgerEntry::debit(sender.owner_id, AssetLot::money(cmd.amount.clone())?)];
 
-    let (net_amount, tax_amount) =
-      if let (Some(jurisdiction_id), Some(treasury_wid)) =
-        (cmd.tax_jurisdiction_id, cmd.treasury_wallet_id)
+    let (net_amount, tax_amount) = if let (Some(jurisdiction_id), Some(treasury_wid)) =
+      (cmd.tax_jurisdiction_id, cmd.treasury_wallet_id)
+    {
+      if let Some(policy) = tx.get_tax_policy(jurisdiction_id).await?
       {
-        if let Some(policy) = tx.get_tax_policy(jurisdiction_id).await?
+        let breakdown = policy.calculate_sales_tax(&cmd.amount)?;
+        if breakdown.tax.is_positive()
         {
-          let breakdown = policy.calculate_sales_tax(&cmd.amount)?;
-          if breakdown.tax.is_positive()
-          {
-            let mut treasury = wallets.remove(&treasury_wid)
-                                      .ok_or(AppError::NotFound("treasury wallet"))?;
-            treasury.deposit(&breakdown.tax)?;
-            entries.push(LedgerEntry::credit(treasury.owner_id,
-                                             AssetLot::money(breakdown.tax.clone())?));
-            tx.save_wallet(&treasury).await?;
-            tx.append_transfer_note(&TransferNote::new(sender.id,
-                                                       treasury.id,
-                                                       breakdown.tax.clone(),
-                                                       rate_to_leuro,
-                                                       TransferNoteType::Tax,
-                                                       None,
-                                                       None,
-                                                       Some("SalesTax".into())))
-              .await?;
-          }
-          (breakdown.net, breakdown.tax)
+          let mut treasury = wallets.remove(&treasury_wid)
+                                    .ok_or(AppError::NotFound("treasury wallet"))?;
+          treasury.deposit(&breakdown.tax)?;
+          entries.push(LedgerEntry::credit(treasury.owner_id,
+                                           AssetLot::money(breakdown.tax.clone())?));
+          tx.save_wallet(&treasury).await?;
+          tx.append_transfer_note(&TransferNote::new(sender.id,
+                                                     treasury.id,
+                                                     breakdown.tax.clone(),
+                                                     rate_to_leuro,
+                                                     TransferNoteType::Tax,
+                                                     None,
+                                                     None,
+                                                     Some("SalesTax".into())))
+            .await?;
         }
-        else
-        {
-          (cmd.amount.clone(),
-           Money::zero(cmd.amount.currency_code.clone()))
-        }
+        (breakdown.net, breakdown.tax)
       }
       else
       {
-        (cmd.amount.clone(),
-         Money::zero(cmd.amount.currency_code.clone()))
-      };
+        (cmd.amount.clone(), Money::zero(cmd.amount.currency_code.clone()))
+      }
+    }
+    else
+    {
+      (cmd.amount.clone(), Money::zero(cmd.amount.currency_code.clone()))
+    };
 
     receiver.deposit(&net_amount)?;
     entries.push(LedgerEntry::credit(receiver.owner_id, AssetLot::money(net_amount.clone())?));
@@ -216,8 +213,7 @@ impl<U, C> TransferService<U, C>
   }
 
   /// Заморозить средства в кошельке (`available -> held`) и создать запись `Hold`.
-  pub async fn create_currency_hold(&self,
-                                    cmd: CreateCurrencyHoldCommand)
+  pub async fn create_currency_hold(&self, cmd: CreateCurrencyHoldCommand)
                                     -> Result<Hold, AppError>
   {
     let mut tx = self.uow.begin().await?;
@@ -317,7 +313,10 @@ pub(crate) fn extract_currency_money(lot: &AssetLot) -> Result<Money, AppError>
 {
   match (&lot.asset, lot.amount)
   {
-    (AssetId::Currency(code), AssetAmount::Currency(amount)) => Ok(Money::new(amount, code.clone())),
+    (AssetId::Currency(code), AssetAmount::Currency(amount)) =>
+    {
+      Ok(Money::new(amount, code.clone()))
+    }
     _ => Err(AppError::Validation("hold/intent lot is not a currency asset")),
   }
 }

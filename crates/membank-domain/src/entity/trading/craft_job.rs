@@ -55,11 +55,11 @@ pub enum CraftJobStatus
   InProgress,
   Completed
   {
-    completed_at: DateTime<Utc>
+    completed_at: DateTime<Utc>,
   },
   Cancelled
   {
-    cancelled_at: DateTime<Utc>
+    cancelled_at: DateTime<Utc>,
   },
 }
 
@@ -77,14 +77,16 @@ pub enum CraftJobError
   #[error("Provided station {actual:?} does not match craft job station {expected:?}")]
   StationMismatch
   {
-    expected: ItemInstanceId, actual: ItemInstanceId
+    expected: ItemInstanceId,
+    actual: ItemInstanceId,
   },
   #[error("Craft job {0:?} is not in progress")]
   NotInProgress(CraftJobId),
   #[error("Craft job {id:?} is not ready yet; completes at {completes_at}")]
   NotReadyYet
   {
-    id: CraftJobId, completes_at: DateTime<Utc>
+    id: CraftJobId,
+    completes_at: DateTime<Utc>,
   },
   #[error("Only producer {producer} can cancel this craft job")]
   NotProducer
@@ -134,9 +136,8 @@ impl CraftJob
     let total_station_wear = craft_info.station_wear
                                        .checked_mul(batch_i32)
                                        .ok_or(CraftJobError::Overflow)?;
-    let total_seconds = i64::from(craft_info.crafting_time)
-      .checked_mul(i64::from(batch_count))
-      .ok_or(CraftJobError::Overflow)?;
+    let total_seconds = i64::from(craft_info.crafting_time).checked_mul(i64::from(batch_count))
+                                                           .ok_or(CraftJobError::Overflow)?;
 
     let (station_instance_id, locked_hold_id) = match craft_info.crafting_station_id
     {
@@ -193,7 +194,8 @@ impl CraftJob
       (Some(expected_id), Some(hold_id)) =>
       {
         let st = station.ok_or(CraftJobError::StationMismatch { expected: expected_id,
-                                                                actual: ItemInstanceId(Uuid::nil()) })?;
+                                                                actual:
+                                                                  ItemInstanceId(Uuid::nil()) })?;
         if st.id != expected_id
         {
           return Err(CraftJobError::StationMismatch { expected: expected_id,
@@ -228,7 +230,8 @@ impl CraftJob
     if let (Some(expected_id), Some(hold_id)) = (self.station_instance_id, self.station_hold_id)
     {
       let st = station.ok_or(CraftJobError::StationMismatch { expected: expected_id,
-                                                              actual: ItemInstanceId(Uuid::nil()) })?;
+                                                              actual:
+                                                                ItemInstanceId(Uuid::nil()) })?;
       if st.id != expected_id
       {
         return Err(CraftJobError::StationMismatch { expected: expected_id,

@@ -63,23 +63,23 @@ use crate::{
 
 pub fn rest_router() -> Router<AppState>
 {
-  Router::new()
-    .route("/healthz", get(healthz))
-    .route("/api/v1/search", get(search))
-    .route("/api/v1/payments/allowance-debit", post(allowance_debit))
-    .route("/api/v1/payments/intents", post(create_payment_intent))
-    .route("/api/v1/payments/intents/{id}/pay", post(pay_intent_immediate))
-    .route("/api/v1/payments/intents/{id}/authorize-hold",
-           post(authorize_intent_hold))
-    .route("/api/v1/payments/intents/{id}/capture", post(capture_intent_hold))
+  Router::new().route("/healthz", get(healthz))
+               .route("/api/v1/search", get(search))
+               .route("/api/v1/payments/allowance-debit", post(allowance_debit))
+               .route("/api/v1/payments/intents", post(create_payment_intent))
+               .route("/api/v1/payments/intents/{id}/pay",
+                      post(pay_intent_immediate))
+               .route("/api/v1/payments/intents/{id}/authorize-hold",
+                      post(authorize_intent_hold))
+               .route("/api/v1/payments/intents/{id}/capture",
+                      post(capture_intent_hold))
 }
 
 async fn healthz(State(state): State<AppState>) -> Json<HealthResponse>
 {
-  let db_ok = sqlx::query_scalar::<_, i32>("SELECT 1")
-    .fetch_one(state.uow.pool())
-    .await
-    .is_ok();
+  let db_ok = sqlx::query_scalar::<_, i32>("SELECT 1").fetch_one(state.uow.pool())
+                                                      .await
+                                                      .is_ok();
 
   Json(HealthResponse { status: if db_ok { "ok" } else { "degraded" },
                         service: "membank-api",
@@ -95,12 +95,14 @@ async fn search(State(state): State<AppState>,
                   .search(&params.q, filter.as_deref(), params.limit.unwrap_or(15))
                   .await?;
   Ok(Json(hits.into_iter()
-              .map(|h| SearchHitDto { entity_type: h.entity_type,
-                                      entity_id: h.entity_id,
-                                      title: h.title,
-                                      subtitle: h.subtitle,
-                                      icon_id: h.icon_id,
-                                      score: h.score })
+              .map(|h| {
+                SearchHitDto { entity_type: h.entity_type,
+                               entity_id: h.entity_id,
+                               title: h.title,
+                               subtitle: h.subtitle,
+                               icon_id: h.icon_id,
+                               score: h.score }
+              })
               .collect()))
 }
 
@@ -110,22 +112,21 @@ async fn allowance_debit(State(state): State<AppState>,
                          -> Result<Json<DelegatedDebitResponse>, ApiError>
 {
   let app_ctx = extract_app_context(&headers, state.allow_dev_auth)?;
-  let code = CurrencyCode::try_from(req.currency_code)
-    .map_err(|e| ApiError::bad_request(e.to_string()))?;
-  let money = Money::new_positive(req.amount, code)
-    .map_err(|e| ApiError::bad_request(e.to_string()))?;
+  let code =
+    CurrencyCode::try_from(req.currency_code).map_err(|e| ApiError::bad_request(e.to_string()))?;
+  let money =
+    Money::new_positive(req.amount, code).map_err(|e| ApiError::bad_request(e.to_string()))?;
 
   let svc = PaymentService::new(state.uow.clone(), SystemClock);
-  let receipt = svc.debit_via_allowance(DelegatedDebitCommand { app_id: app_ctx.app_id,
-                                                                allowance_id:
-                                                                  AllowanceId(req.allowance_id),
-                                                                recipient_wallet_id:
-                                                                  WalletId(req.recipient_wallet_id),
-                                                                amount: money,
-                                                                idempotency_key:
-                                                                  app_ctx.idempotency_key,
-                                                                description: req.description })
-                   .await?;
+  let receipt =
+    svc.debit_via_allowance(DelegatedDebitCommand { app_id: app_ctx.app_id,
+                                                    allowance_id: AllowanceId(req.allowance_id),
+                                                    recipient_wallet_id:
+                                                      WalletId(req.recipient_wallet_id),
+                                                    amount: money,
+                                                    idempotency_key: app_ctx.idempotency_key,
+                                                    description: req.description })
+       .await?;
 
   Ok(Json(DelegatedDebitResponse { ledger_tx_id: receipt.ledger_tx_id.0,
                                    allowance_id: receipt.allowance_id.0,
@@ -144,27 +145,27 @@ async fn create_payment_intent(State(state): State<AppState>,
                                -> Result<Json<PaymentIntentResponse>, ApiError>
 {
   let app_ctx = extract_app_context(&headers, state.allow_dev_auth)?;
-  let code = CurrencyCode::try_from(req.currency_code)
-    .map_err(|e| ApiError::bad_request(e.to_string()))?;
-  let money = Money::new_positive(req.amount, code)
-    .map_err(|e| ApiError::bad_request(e.to_string()))?;
+  let code =
+    CurrencyCode::try_from(req.currency_code).map_err(|e| ApiError::bad_request(e.to_string()))?;
+  let money =
+    Money::new_positive(req.amount, code).map_err(|e| ApiError::bad_request(e.to_string()))?;
   let lot = AssetLot::money(money).map_err(|e| ApiError::bad_request(e.to_string()))?;
   let ttl_minutes = req.expires_in_minutes.unwrap_or(30).clamp(1, 1440);
 
   let svc = PaymentService::new(state.uow.clone(), SystemClock);
-  let intent = svc.create_payment_intent(CreatePaymentIntentCommand { app_id: app_ctx.app_id,
-                                                                      merchant_id:
-                                                                        AccountId(req.merchant_id),
-                                                                      lot,
-                                                                      capture_mode:
-                                                                        req.capture_mode,
-                                                                      idempotency_key:
-                                                                        app_ctx.idempotency_key,
-                                                                      description: req.description,
-                                                                      expires_at:
-                                                                        Utc::now()
-                                                                        + Duration::minutes(ttl_minutes) })
-                  .await?;
+  let intent =
+    svc.create_payment_intent(CreatePaymentIntentCommand { app_id: app_ctx.app_id,
+                                                           merchant_id:
+                                                             AccountId(req.merchant_id),
+                                                           lot,
+                                                           capture_mode: req.capture_mode,
+                                                           idempotency_key:
+                                                             app_ctx.idempotency_key,
+                                                           description: req.description,
+                                                           expires_at:
+                                                             Utc::now()
+                                                             + Duration::minutes(ttl_minutes) })
+       .await?;
 
   Ok(Json(PaymentIntentResponse { id: intent.id.0,
                                   app_id: intent.app_id.as_str().to_string(),

@@ -73,10 +73,7 @@ impl PgSearchRepository
     Ok(())
   }
 
-  pub async fn delete_document(&self,
-                               entity_type: &str,
-                               entity_id: &str)
-                               -> Result<(), AppError>
+  pub async fn delete_document(&self, entity_type: &str, entity_id: &str) -> Result<(), AppError>
   {
     sqlx::query("DELETE FROM search_index WHERE entity_type = $1 AND entity_id = $2")
       .bind(entity_type)

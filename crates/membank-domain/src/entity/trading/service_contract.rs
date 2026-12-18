@@ -38,11 +38,13 @@ pub enum ServiceContractStatus
   Draft,
   Active
   {
-    escrow_hold_id: HoldId, activated_at: DateTime<Utc>
+    escrow_hold_id: HoldId,
+    activated_at: DateTime<Utc>,
   },
   Submitted
   {
-    escrow_hold_id: HoldId, submitted_at: DateTime<Utc>
+    escrow_hold_id: HoldId,
+    submitted_at: DateTime<Utc>,
   },
   Disputed
   {
@@ -59,7 +61,7 @@ pub enum ServiceContractStatus
   },
   Cancelled
   {
-    cancelled_at: DateTime<Utc>
+    cancelled_at: DateTime<Utc>,
   },
 }
 
@@ -116,7 +118,7 @@ impl ServiceContract
       return Err(ServiceContractError::SameParties);
     }
     if let Some(arb) = arbiter_id
-      && (arb == client_id || arb == contractor_id)
+       && (arb == client_id || arb == contractor_id)
     {
       return Err(ServiceContractError::InvalidArbiter);
     }
@@ -195,10 +197,10 @@ impl ServiceContract
       _ => return Err(ServiceContractError::InvalidState(self.id)),
     };
 
-    self.status = ServiceContractStatus::Completed { contractor_payout_bps:
-                                                       BasisPoints::new(BasisPoints::MAX)
-                                                         .expect("MAX is valid"),
-                                                     completed_at: now };
+    self.status =
+      ServiceContractStatus::Completed { contractor_payout_bps:
+                                           BasisPoints::new(BasisPoints::MAX).expect("MAX is valid"),
+                                         completed_at: now };
     Ok(escrow_hold_id)
   }
 
@@ -239,7 +241,8 @@ impl ServiceContract
                          now: DateTime<Utc>)
                          -> Result<HoldId, ServiceContractError>
   {
-    let expected_arbiter = self.arbiter_id.ok_or(ServiceContractError::NoArbiterAssigned)?;
+    let expected_arbiter = self.arbiter_id
+                               .ok_or(ServiceContractError::NoArbiterAssigned)?;
     if arbiter_actor_id != expected_arbiter
     {
       return Err(ServiceContractError::Unauthorized(arbiter_actor_id));

@@ -102,7 +102,10 @@ fn transfer_with_sales_tax_and_atomic_rollback_on_failure()
   let seller = AccountId::new(2);
   let state = AccountId::new(100);
 
-  let buyer_w = Wallet::new(buyer, Money::new(dec("1000"), mlc.clone()), "Покупатель".into(), None).unwrap();
+  let buyer_w = Wallet::new(buyer,
+                            Money::new(dec("1000"), mlc.clone()),
+                            "Покупатель".into(),
+                            None).unwrap();
   let seller_w = Wallet::new(seller, Money::zero(mlc.clone()), "Продавец".into(), None).unwrap();
   let treasury_w = Wallet::new(state, Money::zero(mlc.clone()), "Казна".into(), None).unwrap();
 
@@ -121,15 +124,15 @@ fn transfer_with_sales_tax_and_atomic_rollback_on_failure()
 
   let svc = TransferService::new(uow.clone(), clock);
 
-  let receipt = block_on(svc.transfer(TransferCommand { actor_id: buyer,
-                                                        sender_wallet_id: buyer_w.id,
-                                                        receiver_wallet_id: seller_w.id,
-                                                        amount: Money::new(dec("1000"), mlc.clone()),
-                                                        note_type: TransferNoteType::Buying,
-                                                        tax_jurisdiction_id: Some(state),
-                                                        treasury_wallet_id: Some(treasury_w.id),
-                                                        description: Some("Покупка".into()) }))
-    .unwrap();
+  let receipt =
+    block_on(svc.transfer(TransferCommand { actor_id: buyer,
+                                            sender_wallet_id: buyer_w.id,
+                                            receiver_wallet_id: seller_w.id,
+                                            amount: Money::new(dec("1000"), mlc.clone()),
+                                            note_type: TransferNoteType::Buying,
+                                            tax_jurisdiction_id: Some(state),
+                                            treasury_wallet_id: Some(treasury_w.id),
+                                            description: Some("Покупка".into()) })).unwrap();
 
   assert_eq!(receipt.tax_withheld.amount, dec("50"));
   assert_eq!(receipt.net_transferred.amount, dec("950"));
@@ -169,7 +172,10 @@ fn auto_wallet_delegated_debit_enforces_idempotency_and_shop_hold_checkout_emits
                                        Money::new(dec("200"), mlc.clone()),
                                        "Автокошелёк".into(),
                                        None).unwrap();
-  let shop_w = Wallet::new(shop, Money::zero(mlc.clone()), "Касса магазина".into(), None).unwrap();
+  let shop_w = Wallet::new(shop,
+                           Money::zero(mlc.clone()),
+                           "Касса магазина".into(),
+                           None).unwrap();
 
   let allowance = SpendingAllowance::new(&auto_w,
                                          bot_app.clone(),
@@ -207,14 +213,14 @@ fn auto_wallet_delegated_debit_enforces_idempotency_and_shop_hold_checkout_emits
        assert_eq!(s.wallets[&shop_w.id].available.amount, dec("30"));
      });
 
-  let intent_cmd = CreatePaymentIntentCommand { app_id: bot_app.clone(),
-                                                merchant_id: shop,
-                                                lot: AssetLot::money(Money::new(dec("70"), mlc))
-                                                  .unwrap(),
-                                                capture_mode: CaptureMode::Hold,
-                                                idempotency_key: "order-900".into(),
-                                                description: Some("Заказ #900".into()),
-                                                expires_at: now + Duration::hours(1) };
+  let intent_cmd =
+    CreatePaymentIntentCommand { app_id: bot_app.clone(),
+                                 merchant_id: shop,
+                                 lot: AssetLot::money(Money::new(dec("70"), mlc)).unwrap(),
+                                 capture_mode: CaptureMode::Hold,
+                                 idempotency_key: "order-900".into(),
+                                 description: Some("Заказ #900".into()),
+                                 expires_at: now + Duration::hours(1) };
 
   let i1 = block_on(svc.create_payment_intent(intent_cmd.clone())).unwrap();
   let i2 = block_on(svc.create_payment_intent(intent_cmd)).unwrap();
@@ -257,7 +263,10 @@ fn mint_with_dilution_and_amm_swap_update_candles_and_ledger()
                                  Money::new(dec("500"), kek.clone()),
                                  "Трейдер КЕК".into(),
                                  None).unwrap();
-  let trader_mlc_w = Wallet::new(trader, Money::zero(mlc.clone()), "Трейдер Левро".into(), None).unwrap();
+  let trader_mlc_w = Wallet::new(trader,
+                                 Money::zero(mlc.clone()),
+                                 "Трейдер Левро".into(),
+                                 None).unwrap();
 
   let mut pool = LiquidityPool::new(AssetId::Currency(kek.clone()),
                                     AssetId::Currency(mlc),
@@ -281,8 +290,7 @@ fn mint_with_dilution_and_amm_swap_update_candles_and_ledger()
                                                               reserve_prices_in_mlc:
                                                                 BTreeMap::new(),
                                                               turnover_mlc_12d: Decimal::ZERO,
-                                                              trust_alpha: dec("0.1") }))
-    .unwrap();
+                                                              trust_alpha: dec("0.1") })).unwrap();
   assert_eq!(hist.exchange_rate_to_leuro, dec("0.5"));
 
   let quote = block_on(svc.swap_currency_in_pool(AmmCurrencySwapCommand { trader_id: trader,
@@ -297,7 +305,8 @@ fn mint_with_dilution_and_amm_swap_update_candles_and_ledger()
 
   uow.with_store(|s| {
        assert_eq!(s.wallets[&trader_kek_w.id].available.amount, dec("400"));
-       assert_eq!(s.wallets[&trader_mlc_w.id].available.amount, quote.amount_out);
+       assert_eq!(s.wallets[&trader_mlc_w.id].available.amount,
+                  quote.amount_out);
        assert_eq!(s.candles.len(), 1);
        assert_eq!(s.rate_history.len(), 1);
        assert_eq!(s.ledger.len(), 2);
@@ -331,15 +340,20 @@ fn end_to_end_craft_job_consumes_ingredients_wears_station_and_pays_royalty()
                                        "Деталь".into(),
                                        PhotoId(Uuid::now_v7()),
                                        QuantityType::Pieces(1));
-  gear_bp.regulation = BlueprintRegulation::Copyrighted(Copyright {
-    owner_id: patent_owner,
-    authorized_accounts: vec![],
-    royalty: RoyaltyTerms { per_craft_fee: Some(Money::new(dec("2.5"), mlc.clone())),
-                            sale_royalty_bps: BasisPoints::ZERO,
-                            open_for_royalty_licensing: true },
-    registered_at: start_time - Duration::days(1),
-    expires_at: Some(start_time + Duration::days(30)),
-  });
+  gear_bp.regulation =
+    BlueprintRegulation::Copyrighted(Copyright { owner_id: patent_owner,
+                                                 authorized_accounts: vec![],
+                                                 royalty:
+                                                   RoyaltyTerms { per_craft_fee:
+                                                                    Some(Money::new(dec("2.5"),
+                                                                                    mlc.clone())),
+                                                                  sale_royalty_bps:
+                                                                    BasisPoints::ZERO,
+                                                                  open_for_royalty_licensing:
+                                                                    true },
+                                                 registered_at: start_time - Duration::days(1),
+                                                 expires_at: Some(start_time
+                                                                  + Duration::days(30)) });
   gear_bp.craft_info = Some(CraftInfo { crafting_station_id: Some(lathe_bp.id),
                                         station_wear: 10,
                                         crafting_time: 60,
@@ -348,8 +362,12 @@ fn end_to_end_craft_job_consumes_ingredients_wears_station_and_pays_royalty()
                                                                     QuantityType::Weight(dec("2")) }] });
 
   let lathe = ItemInstance::new(lathe_bp.id, producer, producer, 50, None).unwrap();
-  let iron_stock = InventoryItem::new(iron_bp.id, producer, QuantityType::Weight(dec("20"))).unwrap();
-  let prod_w = Wallet::new(producer, Money::new(dec("100"), mlc.clone()), "Завод".into(), None).unwrap();
+  let iron_stock =
+    InventoryItem::new(iron_bp.id, producer, QuantityType::Weight(dec("20"))).unwrap();
+  let prod_w = Wallet::new(producer,
+                           Money::new(dec("100"), mlc.clone()),
+                           "Завод".into(),
+                           None).unwrap();
   let owner_w = Wallet::new(patent_owner, Money::zero(mlc), "Изобретатель".into(), None).unwrap();
 
   uow.with_store(|s| {
@@ -372,11 +390,12 @@ fn end_to_end_craft_job_consumes_ingredients_wears_station_and_pays_royalty()
                                                            Some(prod_w.id) })).unwrap();
 
   clock.advance(Duration::seconds(100));
-  let early = block_on(svc.complete_craft(CompleteCraftCommand { job_id: job.id,
-                                                                 producer_royalty_wallet_id:
-                                                                   Some(prod_w.id),
-                                                                 patent_owner_wallet_id:
-                                                                   Some(owner_w.id) })).unwrap_err();
+  let early =
+    block_on(svc.complete_craft(CompleteCraftCommand { job_id: job.id,
+                                                       producer_royalty_wallet_id:
+                                                         Some(prod_w.id),
+                                                       patent_owner_wallet_id:
+                                                         Some(owner_w.id) })).unwrap_err();
   assert!(matches!(early, AppError::CraftJob(CraftJobError::NotReadyYet { .. })));
 
   clock.advance(Duration::seconds(200));

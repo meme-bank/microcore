@@ -44,7 +44,9 @@ pub enum CurrencyError
   #[error("Insufficient reserve of {asset:?}: available {available}, requested {requested}")]
   InsufficientReserve
   {
-    asset: AssetId, available: Decimal, requested: Decimal
+    asset: AssetId,
+    available: Decimal,
+    requested: Decimal,
   },
   #[error("Missing MLC valuation price for reserve asset {0:?}")]
   MissingAssetPrice(AssetId),
@@ -53,7 +55,9 @@ pub enum CurrencyError
   #[error("Backing reserve insufficient for mint: required {required} of {asset:?}, available {available}")]
   InsufficientBackingReserve
   {
-    asset: AssetId, required: Decimal, available: Decimal
+    asset: AssetId,
+    required: Decimal,
+    available: Decimal,
   },
   #[error("Pegged currency can only break peg when in ManagedPeg regime")]
   NotPegged,
@@ -180,7 +184,8 @@ impl ReserveVault
       };
 
       let asset_value = qty.checked_mul(unit_price).ok_or(CurrencyError::Overflow)?;
-      total = total.checked_add(asset_value).ok_or(CurrencyError::Overflow)?;
+      total = total.checked_add(asset_value)
+                   .ok_or(CurrencyError::Overflow)?;
     }
 
     Ok(total)
@@ -218,7 +223,7 @@ impl HybridRateParams
       return Err(CurrencyError::InvalidRateParameter("trust_alpha must be within [0, 1]"));
     }
     if let Some(mr) = self.market_rate
-      && mr <= Decimal::ZERO
+       && mr <= Decimal::ZERO
     {
       return Err(CurrencyError::InvalidExchangeRate);
     }
@@ -293,7 +298,7 @@ impl Currency
     match &regime
     {
       MonetaryRegime::CommodityBacked { backing_asset,
-                                        units_per_currency } =>
+                                        units_per_currency, } =>
       {
         if !backing_asset.is_fungible()
         {
@@ -304,14 +309,16 @@ impl Currency
           return Err(CurrencyError::InvalidAmount);
         }
       }
-      MonetaryRegime::ManagedPeg { target_rate_to_leuro, .. } =>
+      MonetaryRegime::ManagedPeg { target_rate_to_leuro,
+                                   .. } =>
       {
         if *target_rate_to_leuro <= Decimal::ZERO
         {
           return Err(CurrencyError::InvalidExchangeRate);
         }
       }
-      MonetaryRegime::HybridFloating => {}
+      MonetaryRegime::HybridFloating =>
+      {}
     }
 
     let normalized_rate = if code.is_leuro()
@@ -382,8 +389,8 @@ impl Currency
                           -> Result<Decimal, CurrencyError>
   {
     if let MonetaryRegime::CommodityBacked { backing_asset,
-                                             units_per_currency } = &self.regime
-      && backing_asset == asset
+                                             units_per_currency, } = &self.regime
+       && backing_asset == asset
     {
       let required = self.total_supply
                          .checked_mul(*units_per_currency)
@@ -393,7 +400,8 @@ impl Currency
       {
         return Err(CurrencyError::InsufficientBackingReserve { asset: asset.clone(),
                                                                required,
-                                                               available: available.saturating_sub(amount) });
+                                                               available:
+                                                                 available.saturating_sub(amount) });
       }
     }
 
@@ -483,20 +491,23 @@ impl Currency
         }
       }
       MonetaryRegime::CommodityBacked { backing_asset,
-                                        units_per_currency } =>
+                                        units_per_currency, } =>
       {
         let unit_price = match backing_asset
         {
           AssetId::Currency(code) if code.is_leuro() => Decimal::ONE,
-          _ => prices_in_mlc.get(backing_asset)
-                            .copied()
-                            .ok_or_else(|| CurrencyError::MissingAssetPrice(backing_asset.clone()))?,
+          _ =>
+          {
+            prices_in_mlc.get(backing_asset)
+                         .copied()
+                         .ok_or_else(|| CurrencyError::MissingAssetPrice(backing_asset.clone()))?
+          }
         };
         units_per_currency.checked_mul(unit_price)
                           .ok_or(CurrencyError::Overflow)?
       }
       MonetaryRegime::ManagedPeg { target_rate_to_leuro,
-                                   band_bps } =>
+                                   band_bps, } =>
       {
         let band_ratio = band_bps.as_ratio();
         let lower = target_rate_to_leuro.checked_mul(Decimal::ONE - band_ratio)
@@ -517,9 +528,7 @@ impl Currency
     self.fundamental_rate_to_leuro = Some(r_fund);
     self.last_rate_update = Utc::now();
 
-    Ok(CurrencyRateHistoryItem::with_fundamental(self.code.clone(),
-                                                 r_official,
-                                                 Some(r_fund)))
+    Ok(CurrencyRateHistoryItem::with_fundamental(self.code.clone(), r_official, Some(r_fund)))
   }
 
   /// Ручное обновление курса (запрещено для Левро `MLC`).
@@ -558,7 +567,7 @@ impl Currency
   fn ensure_backing_for_supply(&self, target_supply: Decimal) -> Result<(), CurrencyError>
   {
     if let MonetaryRegime::CommodityBacked { backing_asset,
-                                             units_per_currency } = &self.regime
+                                             units_per_currency, } = &self.regime
     {
       let required = target_supply.checked_mul(*units_per_currency)
                                   .ok_or(CurrencyError::Overflow)?;
@@ -631,7 +640,9 @@ impl Currency
   }
 
   /// Вычислить количество резервного актива к выдаче при погашении валюты (`CommodityBacked`).
-  pub fn redemption_amount(&self, currency_amount: Decimal) -> Result<(AssetId, Decimal), CurrencyError>
+  pub fn redemption_amount(&self,
+                           currency_amount: Decimal)
+                           -> Result<(AssetId, Decimal), CurrencyError>
   {
     if currency_amount <= Decimal::ZERO
     {
@@ -640,13 +651,16 @@ impl Currency
     match &self.regime
     {
       MonetaryRegime::CommodityBacked { backing_asset,
-                                        units_per_currency } =>
+                                        units_per_currency, } =>
       {
         let out = currency_amount.checked_mul(*units_per_currency)
                                  .ok_or(CurrencyError::Overflow)?;
         Ok((backing_asset.clone(), out))
       }
-      _ => Err(CurrencyError::InvalidRateParameter("redemption is only available for CommodityBacked currencies")),
+      _ =>
+      {
+        Err(CurrencyError::InvalidRateParameter("redemption is only available for CommodityBacked currencies"))
+      }
     }
   }
 

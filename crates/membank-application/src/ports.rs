@@ -136,8 +136,7 @@ pub struct IdempotencyRecord
 /// Единица работы (`UnitOfWork`), открывающая атомарную транзакцию хранилища (`sqlx::Transaction` в PostgreSQL).
 pub trait UnitOfWork: Send + Sync
 {
-  type Tx<'a>: TransactionContext + Send
-    where Self: 'a;
+  type Tx<'a>: TransactionContext + Send where Self: 'a;
 
   fn begin(&self) -> impl Future<Output = Result<Self::Tx<'_>, AppError>> + Send;
 }
@@ -159,9 +158,7 @@ pub trait TransactionContext: Send
                             ids: &[WalletId])
                             -> impl Future<Output = Result<Vec<Wallet>, AppError>> + Send;
 
-  fn save_wallet(&mut self,
-                 wallet: &Wallet)
-                 -> impl Future<Output = Result<(), AppError>> + Send;
+  fn save_wallet(&mut self, wallet: &Wallet) -> impl Future<Output = Result<(), AppError>> + Send;
 
   // --- Валюты и история курсов ---
 
@@ -179,8 +176,7 @@ pub trait TransactionContext: Send
 
   // --- Эскроу, двойная бухгалтерия и чеки ---
 
-  fn get_hold(&mut self,
-              id: HoldId)
+  fn get_hold(&mut self, id: HoldId)
               -> impl Future<Output = Result<Option<Hold>, AppError>> + Send;
 
   fn save_hold(&mut self, hold: &Hold) -> impl Future<Output = Result<(), AppError>> + Send;
@@ -207,19 +203,21 @@ pub trait TransactionContext: Send
                         id: PaymentIntentId)
                         -> impl Future<Output = Result<Option<PaymentIntent>, AppError>> + Send;
 
-  fn find_payment_intent_by_idempotency(&mut self,
-                                        app_id: &AppClientId,
-                                        idempotency_key: &str)
-                                        -> impl Future<Output = Result<Option<PaymentIntent>, AppError>> + Send;
+  fn find_payment_intent_by_idempotency(
+    &mut self,
+    app_id: &AppClientId,
+    idempotency_key: &str)
+    -> impl Future<Output = Result<Option<PaymentIntent>, AppError>> + Send;
 
   fn save_payment_intent(&mut self,
                          intent: &PaymentIntent)
                          -> impl Future<Output = Result<(), AppError>> + Send;
 
-  fn get_idempotency_record(&mut self,
-                            app_id: &AppClientId,
-                            key: &str)
-                            -> impl Future<Output = Result<Option<IdempotencyRecord>, AppError>> + Send;
+  fn get_idempotency_record(
+    &mut self,
+    app_id: &AppClientId,
+    key: &str)
+    -> impl Future<Output = Result<Option<IdempotencyRecord>, AppError>> + Send;
 
   fn save_idempotency_record(&mut self,
                              record: &IdempotencyRecord)
@@ -288,8 +286,7 @@ pub trait TransactionContext: Send
                    id: CraftJobId)
                    -> impl Future<Output = Result<Option<CraftJob>, AppError>> + Send;
 
-  fn save_craft_job(&mut self,
-                    job: &CraftJob)
+  fn save_craft_job(&mut self, job: &CraftJob)
                     -> impl Future<Output = Result<(), AppError>> + Send;
 
   fn get_resource_node(&mut self,
@@ -300,9 +297,10 @@ pub trait TransactionContext: Send
                         node: &ResourceNode)
                         -> impl Future<Output = Result<(), AppError>> + Send;
 
-  fn get_service_contract(&mut self,
-                          id: ServiceContractId)
-                          -> impl Future<Output = Result<Option<ServiceContract>, AppError>> + Send;
+  fn get_service_contract(
+    &mut self,
+    id: ServiceContractId)
+    -> impl Future<Output = Result<Option<ServiceContract>, AppError>> + Send;
 
   fn save_service_contract(&mut self,
                            contract: &ServiceContract)
@@ -334,8 +332,7 @@ pub trait TransactionContext: Send
                   deposit: &Deposit)
                   -> impl Future<Output = Result<(), AppError>> + Send;
 
-  fn get_loan(&mut self,
-              id: LoanId)
+  fn get_loan(&mut self, id: LoanId)
               -> impl Future<Output = Result<Option<Loan>, AppError>> + Send;
 
   fn save_loan(&mut self, loan: &Loan) -> impl Future<Output = Result<(), AppError>> + Send;
@@ -359,9 +356,10 @@ pub trait TransactionContext: Send
 
   // --- Макроэкономика и статистика ---
 
-  fn get_state_demographics(&mut self,
-                            state_id: AccountId)
-                            -> impl Future<Output = Result<Option<StateDemographics>, AppError>> + Send;
+  fn get_state_demographics(
+    &mut self,
+    state_id: AccountId)
+    -> impl Future<Output = Result<Option<StateDemographics>, AppError>> + Send;
 
   fn save_state_demographics(&mut self,
                              demographics: &StateDemographics)

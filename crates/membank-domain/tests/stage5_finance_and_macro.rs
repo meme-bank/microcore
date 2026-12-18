@@ -134,19 +134,18 @@ fn secured_loan_ltv_liquidation_and_unsecured_garnishment_and_credit_score()
   // Secured loan: 1000 MLC principal at 12% APR, collateral hold with 85% liquidation LTV
   let collateral_hold = HoldId(Uuid::now_v7());
   let collateral_lot = AssetLot::money(Money::new(dec("1500"), mlc.clone())).unwrap();
-  let mut secured = Loan::new(lender,
-                              borrower,
-                              Money::new(dec("1000"), mlc.clone()),
-                              AnnualPercentageRate::from_percent(dec("12")).unwrap(),
-                              12,
-                              3,
-                              LoanSecurityKind::Secured(CollateralInfo { hold_id: collateral_hold,
-                                                                         lot: collateral_lot,
-                                                                         liquidation_ltv_bps:
-                                                                           BasisPoints::new(8500)
-                                                                             .unwrap(),
-                                                                         margin_call_issued_at:
-                                                                           None })).unwrap();
+  let mut secured =
+    Loan::new(lender,
+              borrower,
+              Money::new(dec("1000"), mlc.clone()),
+              AnnualPercentageRate::from_percent(dec("12")).unwrap(),
+              12,
+              3,
+              LoanSecurityKind::Secured(CollateralInfo { hold_id: collateral_hold,
+                                                         lot: collateral_lot,
+                                                         liquidation_ltv_bps:
+                                                           BasisPoints::new(8500).unwrap(),
+                                                         margin_call_issued_at: None })).unwrap();
 
   // Month 1 accrual: +10 MLC interest -> debt = 1010 MLC
   secured.accrue_monthly_tick(1, false).unwrap();
@@ -208,7 +207,8 @@ fn equity_shares_dividends_buyback_and_bonds_coupons()
   initial.insert(founder, 800);
   initial.insert(investor, 200);
 
-  let mut stock = EquityShare::new_ipo(org, "gazmem".into(), "ГазМем АО".into(), true, initial).unwrap();
+  let mut stock =
+    EquityShare::new_ipo(org, "gazmem".into(), "ГазМем АО".into(), true, initial).unwrap();
   assert_eq!(stock.ticker, "GAZMEM");
   assert!(stock.is_fungible());
   assert!(!stock.is_divisible());
@@ -300,12 +300,12 @@ fn macro_snapshot_gini_candles_net_worth_and_demographics()
 
   // Demographics upkeep & quota scaling (without NPC money printing)
   let food_bp = BlueprintId(Uuid::now_v7());
-  let mut demo = StateDemographics::new(AccountId::new(10),
-                                        10_000,
-                                        dec("50"),
-                                        vec![UpkeepRequirement { blueprint_id: food_bp,
-                                                                 units_per_thousand_pop: dec("12") }])
-    .unwrap();
+  let mut demo =
+    StateDemographics::new(AccountId::new(10),
+                           10_000,
+                           dec("50"),
+                           vec![UpkeepRequirement { blueprint_id: food_bp,
+                                                    units_per_thousand_pop: dec("12") }]).unwrap();
   assert_eq!(demo.required_yearly_upkeep(), vec![(food_bp, dec("120"))]);
   assert_eq!(demo.extraction_quota_multiplier(), dec("1"));
 

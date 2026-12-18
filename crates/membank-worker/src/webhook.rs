@@ -93,8 +93,10 @@ pub fn validate_webhook_url(raw_url: &str, allow_http_dev: bool) -> Result<Url, 
   let parsed = Url::parse(raw_url).map_err(|e| format!("invalid webhook url: {e}"))?;
   match parsed.scheme()
   {
-    "https" => {}
-    "http" if allow_http_dev => {}
+    "https" =>
+    {}
+    "http" if allow_http_dev =>
+    {}
     other => return Err(format!("disallowed webhook scheme: {other}")),
   }
   if parsed.host_str().is_none()
@@ -181,7 +183,10 @@ mod tests
       assert!(is_forbidden_ip(ip), "expected {blocked} to be blocked");
     }
 
-    for allowed in ["1.1.1.1", "8.8.8.8", "93.184.216.34", "2606:4700:4700::1111"]
+    for allowed in ["1.1.1.1",
+                    "8.8.8.8",
+                    "93.184.216.34",
+                    "2606:4700:4700::1111"]
     {
       let ip: IpAddr = allowed.parse().unwrap();
       assert!(!is_forbidden_ip(ip), "expected {allowed} to be allowed");

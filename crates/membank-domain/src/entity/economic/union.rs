@@ -62,7 +62,8 @@ pub enum UnionError
   #[error("State {state_id} cannot clear exit while owing {outstanding_debt_mlc} MLC to union")]
   OutstandingDebtBlocksExit
   {
-    state_id: AccountId, outstanding_debt_mlc: Decimal
+    state_id: AccountId,
+    outstanding_debt_mlc: Decimal,
   },
   #[error("Account {0} is under collective sanctions of this union")]
   SanctionedAccount(AccountId),
@@ -97,15 +98,10 @@ impl UnionEconomicProfile
            updated_at: Utc::now() }
   }
 
-  pub fn is_member(&self, state_id: AccountId) -> bool
-  {
-    self.member_state_ids.contains(&state_id)
-  }
+  pub fn is_member(&self, state_id: AccountId) -> bool { self.member_state_ids.contains(&state_id) }
 
   /// Синхронизировать актуальный состав участников от Auth-сервера (например, по вебхуку/событию).
-  pub fn sync_members(&mut self,
-                      members: impl IntoIterator<Item = AccountId>,
-                      now: DateTime<Utc>)
+  pub fn sync_members(&mut self, members: impl IntoIterator<Item = AccountId>, now: DateTime<Utc>)
   {
     self.member_state_ids = members.into_iter().collect();
     self.updated_at = now;
@@ -153,7 +149,9 @@ impl UnionEconomicProfile
     {
       return Err(UnionError::SanctionedAccount(origin_state));
     }
-    if self.treaties.sanctioned_accounts.contains(&destination_state)
+    if self.treaties
+           .sanctioned_accounts
+           .contains(&destination_state)
     {
       return Err(UnionError::SanctionedAccount(destination_state));
     }
@@ -171,7 +169,7 @@ impl UnionEconomicProfile
     }
 
     if (origin_in || dest_in)
-      && let Some(cet) = self.treaties.common_external_tariff_bps
+       && let Some(cet) = self.treaties.common_external_tariff_bps
     {
       return Ok(Some(cet));
     }
