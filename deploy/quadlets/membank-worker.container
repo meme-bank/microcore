@@ -1,0 +1,20 @@
+[Unit]
+Description=MemBank Background Worker (Outbox, Webhooks, Calendar Ticks)
+After=network-online.target membank-postgres.service
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/meme-bank/membank-worker:latest # or localhost/membank-api:latest
+AutoUpdate=registry # comment if local
+ContainerName=membank-worker
+Network=membank.network
+EnvironmentFile=%h/.config/membank/membank.env
+ReadOnly=true
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

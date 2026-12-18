@@ -1,0 +1,24 @@
+[Unit]
+Description=MemBank Core API (GraphQL + REST)
+After=network-online.target membank-postgres.service
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/meme-bank/membank-api:latest # or localhost/membank-api:latest
+AutoUpdate=registry # comment if local
+ContainerName=membank-api
+Network=membank.network
+PublishPort=127.0.0.1:8080:8080
+EnvironmentFile=%h/.config/membank/membank.env
+Environment=BIND_ADDR=0.0.0.0:8080
+Environment=RUN_MIGRATIONS=false
+Environment=ALLOW_DEV_AUTH=false
+ReadOnly=true
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
