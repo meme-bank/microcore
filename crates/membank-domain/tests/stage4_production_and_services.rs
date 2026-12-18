@@ -102,14 +102,15 @@ fn craft_job_locks_station_charges_royalty_applies_wear_and_repairs_with_decay()
   let hold1 = HoldId(Uuid::now_v7());
 
   // Партия из 6 штук требует 60 износа, а у станка только 50 прочности -> отклоняется до старта!
-  assert_eq!(CraftJob::start(producer,
-                             &gear_bp,
-                             6,
-                             Some(&mut lathe),
-                             Some(hold1),
-                             now),
-             Err(CraftJobError::Station(ItemInstanceError::InsufficientDurability { current: 50,
-                                                                                    required: 60 })));
+  assert_eq!(
+    CraftJob::start(producer, &gear_bp, 6, Some(&mut lathe), Some(hold1), now),
+    Err(CraftJobError::Station(
+      ItemInstanceError::InsufficientDurability {
+        current: 50,
+        required: 60
+      }
+    ))
+  );
 
   // Запускаем партию из 5 штук (износ = 50, время = 300с, роялти = 5 * 2.5 = 12.5 MLC)
   let mut job = CraftJob::start(producer, &gear_bp, 5, Some(&mut lathe), Some(hold1), now).unwrap();

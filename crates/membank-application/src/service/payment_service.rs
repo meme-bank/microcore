@@ -199,17 +199,17 @@ impl<U, C> PaymentService<U, C>
     tx.append_ledger_tx(&ledger_tx).await?;
     tx.append_transfer_note(&note).await?;
     tx.save_idempotency_record(&record).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::AllowanceDebited { allowance_id:
-                                                                                   allowance.id,
-                                                                                 app_id:
-                                                                                   cmd.app_id.clone(),
-                                                                                 wallet_id:
-                                                                                   source.id,
-                                                                                 recipient_id:
-                                                                                   recipient.owner_id,
-                                                                                 amount: cmd.amount },
-                                             Some(cmd.app_id)))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::AllowanceDebited {
+        allowance_id: allowance.id,
+        app_id: cmd.app_id.clone(),
+        wallet_id: source.id,
+        recipient_id: recipient.owner_id,
+        amount: cmd.amount,
+      },
+      Some(cmd.app_id),
+    ))
+    .await?;
 
     tx.commit().await?;
     Ok(receipt)
@@ -289,17 +289,17 @@ impl<U, C> PaymentService<U, C>
     tx.save_wallet(&payer_wallet).await?;
     tx.save_wallet(&merchant_wallet).await?;
     tx.append_ledger_tx(&ledger_tx).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::PaymentIntentSucceeded { intent_id:
-                                                                                         intent.id,
-                                                                                       app_id:
-                                                                                         intent.app_id
-                                                                                               .clone(),
-                                                                                       merchant_id:
-                                                                                         intent.merchant_id,
-                                                                                       payer_id,
-                                                                                       lot: intent.lot },
-                                             Some(intent.app_id)))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::PaymentIntentSucceeded {
+        intent_id: intent.id,
+        app_id: intent.app_id.clone(),
+        merchant_id: intent.merchant_id,
+        payer_id,
+        lot: intent.lot,
+      },
+      Some(intent.app_id),
+    ))
+    .await?;
 
     tx.commit().await?;
     Ok(ledger_tx.id)
@@ -339,18 +339,17 @@ impl<U, C> PaymentService<U, C>
     tx.save_hold(&hold).await?;
     tx.save_payment_intent(&intent).await?;
     tx.save_wallet(&payer_wallet).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::PaymentIntentHoldAuthorized { intent_id:
-                                                                                              intent.id,
-                                                                                            app_id:
-                                                                                              intent.app_id
-                                                                                                    .clone(),
-                                                                                            hold_id:
-                                                                                              hold.id,
-                                                                                            payer_id,
-                                                                                            lot:
-                                                                                              intent.lot },
-                                             Some(intent.app_id)))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::PaymentIntentHoldAuthorized {
+        intent_id: intent.id,
+        app_id: intent.app_id.clone(),
+        hold_id: hold.id,
+        payer_id,
+        lot: intent.lot,
+      },
+      Some(intent.app_id),
+    ))
+    .await?;
 
     tx.commit().await?;
     Ok(hold)
@@ -409,17 +408,17 @@ impl<U, C> PaymentService<U, C>
     tx.save_wallet(&payer_wallet).await?;
     tx.save_wallet(&merchant_wallet).await?;
     tx.append_ledger_tx(&ledger_tx).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::PaymentIntentSucceeded { intent_id:
-                                                                                         intent.id,
-                                                                                       app_id:
-                                                                                         intent.app_id
-                                                                                               .clone(),
-                                                                                       merchant_id:
-                                                                                         intent.merchant_id,
-                                                                                       payer_id,
-                                                                                       lot: intent.lot },
-                                             Some(intent.app_id)))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::PaymentIntentSucceeded {
+        intent_id: intent.id,
+        app_id: intent.app_id.clone(),
+        merchant_id: intent.merchant_id,
+        payer_id,
+        lot: intent.lot,
+      },
+      Some(intent.app_id),
+    ))
+    .await?;
 
     tx.commit().await?;
     Ok(ledger_tx.id)

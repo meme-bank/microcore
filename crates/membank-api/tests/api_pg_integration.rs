@@ -83,7 +83,7 @@ async fn setup_pg() -> PgPool
   run_migrations(&pool).await.expect("migrations failed");
 
   sqlx::query(
-    "TRUNCATE TABLE \
+              "TRUNCATE TABLE \
        webhook_deliveries, outbox_events, idempotency_keys, payment_intents, \
        spending_allowances, merchant_configs, admin_audit_log, \
        transfer_notes, ledger_entries, ledger_transactions, holds, \
@@ -96,10 +96,9 @@ async fn setup_pg() -> PgPool
        market_candles, game_calendar_ticks, contract_tick_log, search_index, \
        currency_rate_history, wallets, currencies, photos, settings \
      RESTART IDENTITY CASCADE",
-  )
-  .execute(&pool)
-  .await
-  .expect("failed to truncate tables");
+  ).execute(&pool)
+   .await
+   .expect("failed to truncate tables");
 
   let uow = PgUnitOfWork::new(pool.clone());
   let mut tx = uow.begin().await.unwrap();
@@ -169,7 +168,7 @@ async fn rest_healthz_search_and_payments_end_to_end_over_http()
                                                 subtitle: Some("Государство".into()),
                                                 body: Some("Налоги и торговля".into()),
                                                 icon_id: None,
-                                                popularity: 50.0 })
+                                                popularity: 50. })
              .await
              .unwrap();
 
@@ -255,13 +254,13 @@ async fn rest_healthz_search_and_payments_end_to_end_over_http()
                                  .header("x-dev-app-id", bot_app.as_str())
                                  .header("idempotency-key", "http-intent-hold-1")
                                  .json(&json!({
-                                   "merchant_id": shop.0,
-                                   "amount": "45",
-                                   "currency_code": "MLC",
-                                   "capture_mode": "Hold",
-                                   "description": "Заказ с холдом",
-                                   "expires_in_minutes": 30
-                                 }))
+                                         "merchant_id": shop.0,
+                                         "amount": "45",
+                                         "currency_code": "MLC",
+                                         "capture_mode": "Hold",
+                                         "description": "Заказ с холдом",
+                                         "expires_in_minutes": 30
+                                       }))
                                  .send()
                                  .await
                                  .unwrap()
@@ -291,9 +290,9 @@ async fn rest_healthz_search_and_payments_end_to_end_over_http()
           .header("x-dev-app-id", bot_app.as_str())
           .header("idempotency-key", "http-cap-1")
           .json(&json!({
-            "payer_wallet_id": auto_w.id.0,
-            "merchant_wallet_id": shop_w.id.0
-          }))
+                  "payer_wallet_id": auto_w.id.0,
+                  "merchant_wallet_id": shop_w.id.0
+                }))
           .send()
           .await
           .unwrap()
@@ -309,12 +308,12 @@ async fn rest_healthz_search_and_payments_end_to_end_over_http()
                                 .header("x-dev-app-id", bot_app.as_str())
                                 .header("idempotency-key", "http-intent-imm-1")
                                 .json(&json!({
-                                  "merchant_id": shop.0,
-                                  "amount": "10",
-                                  "currency_code": "MLC",
-                                  "capture_mode": "Immediate",
-                                  "description": "Мгновенный заказ"
-                                }))
+                                        "merchant_id": shop.0,
+                                        "amount": "10",
+                                        "currency_code": "MLC",
+                                        "capture_mode": "Immediate",
+                                        "description": "Мгновенный заказ"
+                                      }))
                                 .send()
                                 .await
                                 .unwrap()
@@ -325,21 +324,20 @@ async fn rest_healthz_search_and_payments_end_to_end_over_http()
                                 .unwrap();
   let imm_intent_id = intent_imm["id"].as_str().unwrap();
 
-  let pay_res: Value =
-    client.post(format!("{base}/api/v1/payments/intents/{imm_intent_id}/pay"))
-          .header("x-dev-account-id", player.0.to_string())
-          .json(&json!({
-            "payer_wallet_id": auto_w.id.0,
-            "merchant_wallet_id": shop_w.id.0
-          }))
-          .send()
-          .await
-          .unwrap()
-          .error_for_status()
-          .unwrap()
-          .json()
-          .await
-          .unwrap();
+  let pay_res: Value = client.post(format!("{base}/api/v1/payments/intents/{imm_intent_id}/pay"))
+                             .header("x-dev-account-id", player.0.to_string())
+                             .json(&json!({
+                                     "payer_wallet_id": auto_w.id.0,
+                                     "merchant_wallet_id": shop_w.id.0
+                                   }))
+                             .send()
+                             .await
+                             .unwrap()
+                             .error_for_status()
+                             .unwrap()
+                             .json()
+                             .await
+                             .unwrap();
   assert!(pay_res["ledger_tx_id"].as_str().is_some());
 
   // Итоговые балансы: 100 - 30 - 45 - 10 = 15 у игрока, 85 у магазина
@@ -379,10 +377,16 @@ async fn graphql_queries_mutations_auth_rbac_and_dos_limits_over_http()
           .unwrap();
   kek_curr.mint(dec("1000")).unwrap();
 
-  let alice_mlc = Wallet::new(alice, Money::new(dec("500"), mlc.clone()), "Алиса MLC".into(), None).unwrap();
+  let alice_mlc = Wallet::new(alice,
+                              Money::new(dec("500"), mlc.clone()),
+                              "Алиса MLC".into(),
+                              None).unwrap();
   let bob_mlc = Wallet::new(bob, Money::zero(mlc.clone()), "Боб MLC".into(), None).unwrap();
   let treasury_mlc = Wallet::new(state, Money::zero(mlc.clone()), "Казна".into(), None).unwrap();
-  let alice_kek = Wallet::new(alice, Money::new(dec("200"), kek.clone()), "Алиса KEK".into(), None).unwrap();
+  let alice_kek = Wallet::new(alice,
+                              Money::new(dec("200"), kek.clone()),
+                              "Алиса KEK".into(),
+                              None).unwrap();
 
   let policy = TaxPolicy::new(state,
                               state,
@@ -432,7 +436,7 @@ async fn graphql_queries_mutations_auth_rbac_and_dos_limits_over_http()
                                                 subtitle: Some("Валюта".into()),
                                                 body: None,
                                                 icon_id: None,
-                                                popularity: 10.0 })
+                                                popularity: 10. })
              .await
              .unwrap();
 
@@ -483,10 +487,8 @@ async fn graphql_queries_mutations_auth_rbac_and_dos_limits_over_http()
   assert!(strict_me["data"]["me"].is_null());
 
   // 3. Mutation transfer: без авторизации и от чужого аккаунта -> ошибка; от Alice с налогом -> успех
-  let transfer_q = format!(
-    "mutation {{ transfer(senderWalletId: \"{}\", receiverWalletId: \"{}\", amount: \"100\", currencyCode: \"MLC\", taxJurisdictionId: {}, treasuryWalletId: \"{}\", description: \"GQL\") {{ ledgerTxId netTransferred taxWithheld currencyCode }} }}",
-    alice_mlc.id.0, bob_mlc.id.0, state.0, treasury_mlc.id.0
-  );
+  let transfer_q = format!("mutation {{ transfer(senderWalletId: \"{}\", receiverWalletId: \"{}\", amount: \"100\", currencyCode: \"MLC\", taxJurisdictionId: {}, treasuryWalletId: \"{}\", description: \"GQL\") {{ ledgerTxId netTransferred taxWithheld currencyCode }} }}",
+                           alice_mlc.id.0, bob_mlc.id.0, state.0, treasury_mlc.id.0);
 
   let no_auth: Value = client.post(format!("{base}/graphql"))
                              .json(&json!({ "query": transfer_q }))
@@ -507,7 +509,8 @@ async fn graphql_queries_mutations_auth_rbac_and_dos_limits_over_http()
                                  .json()
                                  .await
                                  .unwrap();
-  assert!(wrong_actor["errors"].as_array().is_some_and(|e| !e.is_empty()));
+  assert!(wrong_actor["errors"].as_array()
+                               .is_some_and(|e| !e.is_empty()));
 
   let tr_ok: Value = client.post(format!("{base}/graphql"))
                            .header("x-dev-account-id", alice.0.to_string())
@@ -518,15 +521,14 @@ async fn graphql_queries_mutations_auth_rbac_and_dos_limits_over_http()
                            .json()
                            .await
                            .unwrap();
-  assert!(tr_ok["errors"].is_null(), "unexpected GraphQL errors: {tr_ok}");
+  assert!(tr_ok["errors"].is_null(),
+          "unexpected GraphQL errors: {tr_ok}");
   assert_eq!(tr_ok["data"]["transfer"]["netTransferred"], "95");
   assert_eq!(tr_ok["data"]["transfer"]["taxWithheld"], "5");
 
   // 4. Mutation swapInPool (KEK -> MLC)
-  let swap_q = format!(
-    "mutation {{ swapInPool(poolId: \"{}\", inputWalletId: \"{}\", outputWalletId: \"{}\", amountIn: \"50\", minAmountOut: \"40\") {{ amountIn amountOut feeAmount }} }}",
-    amm.id.0, alice_kek.id.0, alice_mlc.id.0
-  );
+  let swap_q = format!("mutation {{ swapInPool(poolId: \"{}\", inputWalletId: \"{}\", outputWalletId: \"{}\", amountIn: \"50\", minAmountOut: \"40\") {{ amountIn amountOut feeAmount }} }}",
+                       amm.id.0, alice_kek.id.0, alice_mlc.id.0);
   let swap_ok: Value = client.post(format!("{base}/graphql"))
                              .header("x-dev-account-id", alice.0.to_string())
                              .json(&json!({ "query": swap_q }))
@@ -536,14 +538,13 @@ async fn graphql_queries_mutations_auth_rbac_and_dos_limits_over_http()
                              .json()
                              .await
                              .unwrap();
-  assert!(swap_ok["errors"].is_null(), "unexpected swap error: {swap_ok}");
+  assert!(swap_ok["errors"].is_null(),
+          "unexpected swap error: {swap_ok}");
   assert_eq!(swap_ok["data"]["swapInPool"]["amountIn"], "50");
 
   // 5. Mutations startCraft -> completeCraft через GraphQL
-  let start_q = format!(
-    "mutation {{ startCraft(blueprintId: \"{}\", batchCount: 3) }}",
-    nail_bp.id.0
-  );
+  let start_q = format!("mutation {{ startCraft(blueprintId: \"{}\", batchCount: 3) }}",
+                        nail_bp.id.0);
   let start_ok: Value = client.post(format!("{base}/graphql"))
                               .header("x-dev-account-id", alice.0.to_string())
                               .json(&json!({ "query": start_q }))
@@ -553,7 +554,8 @@ async fn graphql_queries_mutations_auth_rbac_and_dos_limits_over_http()
                               .json()
                               .await
                               .unwrap();
-  assert!(start_ok["errors"].is_null(), "unexpected startCraft error: {start_ok}");
+  assert!(start_ok["errors"].is_null(),
+          "unexpected startCraft error: {start_ok}");
   let job_id = start_ok["data"]["startCraft"].as_str().unwrap();
 
   let complete_q = format!("mutation {{ completeCraft(jobId: \"{job_id}\") }}");

@@ -117,12 +117,14 @@ impl<U, C> TickService<U, C>
       bank.declare_insolvency(now);
       tx.save_deposit(&deposit).await?;
       tx.save_bank_profile(&bank).await?;
-      tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::BankInsolvencyDeclared { bank_id:
-                                                                                           bank.organization_id,
-                                                                                         triggering_deposit_id:
-                                                                                           deposit.id },
-                                               None))
-        .await?;
+      tx.append_outbox_event(&OutboxEvent::new(
+        OutboxEventKind::BankInsolvencyDeclared {
+          bank_id: bank.organization_id,
+          triggering_deposit_id: deposit.id,
+        },
+        None,
+      ))
+      .await?;
       tx.commit().await?;
       return Ok(DepositTickOutcome::BankInsolvent);
     }
@@ -178,13 +180,15 @@ impl<U, C> TickService<U, C>
       {
         loan.declare_default(now)?;
         score.record_default();
-        tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::LoanDefaulted { loan_id: loan.id,
-                                                                                  borrower_id:
-                                                                                    loan.borrower_id,
-                                                                                  lender_id:
-                                                                                    loan.lender_id },
-                                                 None))
-          .await?;
+        tx.append_outbox_event(&OutboxEvent::new(
+          OutboxEventKind::LoanDefaulted {
+            loan_id: loan.id,
+            borrower_id: loan.borrower_id,
+            lender_id: loan.lender_id,
+          },
+          None,
+        ))
+        .await?;
       }
       tx.save_credit_score(loan.borrower_id, score).await?;
     }
@@ -229,14 +233,15 @@ impl<U, C> TickService<U, C>
         }
         SubscriptionStatus::Paused { .. } =>
         {
-          tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::SubscriptionPaused { subscription_id:
-                                                                                           sub.id,
-                                                                                         payer_id:
-                                                                                           sub.payer_id,
-                                                                                         payee_id:
-                                                                                           sub.payee_id },
-                                                   None))
-            .await?;
+          tx.append_outbox_event(&OutboxEvent::new(
+            OutboxEventKind::SubscriptionPaused {
+              subscription_id: sub.id,
+              payer_id: sub.payer_id,
+              payee_id: sub.payee_id,
+            },
+            None,
+          ))
+          .await?;
           SubscriptionTickOutcome::Paused
         }
         _ => SubscriptionTickOutcome::Paused,

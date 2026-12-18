@@ -71,7 +71,7 @@ impl StateDemographics
         .iter()
         .map(|req| {
           let qty = (req.units_per_thousand_pop * pop_thousands)
-            .round_dp_with_strategy(4, RoundingStrategy::MidpointAwayFromZero);
+          .round_dp_with_strategy(4, RoundingStrategy::MidpointAwayFromZero);
           (req.blueprint_id, qty)
         })
         .collect()

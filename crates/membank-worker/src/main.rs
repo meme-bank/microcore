@@ -310,19 +310,17 @@ async fn drain_outbox(pool: &PgPool,
 
 async fn run_audit_ledger(pool: &PgPool)
 {
-  let negative_wallets: i64 = sqlx::query_scalar(
-    "SELECT COUNT(*) FROM wallets WHERE available < 0 OR held < 0",
-  )
-  .fetch_one(pool)
-  .await
-  .unwrap_or(-1);
+  let negative_wallets: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM wallets WHERE available < 0 OR held < 0")
+      .fetch_one(pool)
+      .await
+      .unwrap_or(-1);
 
-  let dlq_count: i64 = sqlx::query_scalar(
-    "SELECT COUNT(*) FROM outbox_events WHERE status = 'dead_letter'",
-  )
-  .fetch_one(pool)
-  .await
-  .unwrap_or(-1);
+  let dlq_count: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM outbox_events WHERE status = 'dead_letter'")
+      .fetch_one(pool)
+      .await
+      .unwrap_or(-1);
 
   let ledger_tx_count: i64 =
     sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions").fetch_one(pool)

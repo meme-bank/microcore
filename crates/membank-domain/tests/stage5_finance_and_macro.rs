@@ -161,16 +161,19 @@ fn secured_loan_ltv_liquidation_and_unsecured_garnishment_and_credit_score()
   assert!(matches!(secured.status, LoanStatus::Liquidated { .. }));
 
   // Unsecured loan with 50% garnishment on default
-  let mut unsecured = Loan::new(lender,
-                                borrower,
-                                Money::new(dec("200"), mlc.clone()),
-                                AnnualPercentageRate::from_percent(dec("24")).unwrap(),
-                                6,
-                                2,
-                                LoanSecurityKind::Unsecured { guarantor_id: None,
-                                                              garnishment_bps:
-                                                                BasisPoints::new(5000).unwrap() })
-    .unwrap();
+  let mut unsecured = Loan::new(
+    lender,
+    borrower,
+    Money::new(dec("200"), mlc.clone()),
+    AnnualPercentageRate::from_percent(dec("24")).unwrap(),
+    6,
+    2,
+    LoanSecurityKind::Unsecured {
+      guarantor_id: None,
+      garnishment_bps: BasisPoints::new(5000).unwrap(),
+    },
+  )
+  .unwrap();
 
   unsecured.accrue_monthly_tick(1, false).unwrap(); // +4 MLC -> debt = 204
   unsecured.declare_default(now).unwrap();

@@ -1005,21 +1005,20 @@ impl<'a> TransactionContext for PgTx<'a>
   async fn save_blueprint(&mut self, blueprint: &BlueprintItem) -> Result<(), AppError>
   {
     sqlx::query(
-      "INSERT INTO blueprints (id, name, rarity, state_json, created_at) \
+                "INSERT INTO blueprints (id, name, rarity, state_json, created_at) \
        VALUES ($1, $2, $3, $4, $5) \
        ON CONFLICT (id) DO UPDATE SET \
          name = EXCLUDED.name, \
          rarity = EXCLUDED.rarity, \
          state_json = EXCLUDED.state_json",
-    )
-    .bind(blueprint.id.0)
-    .bind(&blueprint.name)
-    .bind(blueprint.rarity as i16)
-    .bind(Json(blueprint))
-    .bind(blueprint.created_at)
-    .execute(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    ).bind(blueprint.id.0)
+     .bind(&blueprint.name)
+     .bind(blueprint.rarity as i16)
+     .bind(Json(blueprint))
+     .bind(blueprint.created_at)
+     .execute(&mut *self.tx)
+     .await
+     .map_err(db_err)?;
     Ok(())
   }
 
@@ -1315,11 +1314,12 @@ impl<'a> TransactionContext for PgTx<'a>
                             organization_id: AccountId)
                             -> Result<Option<BankProfile>, AppError>
   {
-    let row = sqlx::query("SELECT state_json FROM bank_profiles WHERE organization_id = $1 FOR UPDATE")
-      .bind(organization_id.0)
-      .fetch_optional(&mut *self.tx)
-      .await
-      .map_err(db_err)?;
+    let row =
+      sqlx::query("SELECT state_json FROM bank_profiles WHERE organization_id = $1 FOR UPDATE")
+        .bind(organization_id.0)
+        .fetch_optional(&mut *self.tx)
+        .await
+        .map_err(db_err)?;
 
     match row
     {
@@ -1630,7 +1630,10 @@ fn map_payment_intent_row(row: &sqlx::postgres::PgRow) -> Result<PaymentIntent, 
   {
     "Immediate" => CaptureMode::Immediate,
     "Hold" => CaptureMode::Hold,
-    other => return Err(AppError::Repository(format!("unknown capture_mode: {other}"))),
+    other =>
+    {
+      return Err(AppError::Repository(format!("unknown capture_mode: {other}")));
+    }
   };
 
   Ok(PaymentIntent { id: PaymentIntentId(row.try_get("id").map_err(db_err)?),

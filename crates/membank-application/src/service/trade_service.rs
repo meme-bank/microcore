@@ -247,15 +247,15 @@ impl<U, C> TradeService<U, C>
     tx.save_service_contract(&contract).await?;
     tx.save_wallet(&client_w).await?;
     tx.save_wallet(&contractor_w).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::ServiceContractCompleted { contract_id:
-                                                                                           contract.id,
-                                                                                         client_id:
-                                                                                           contract.client_id,
-                                                                                         contractor_id:
-                                                                                           contract
-                                                                                             .contractor_id },
-                                             None))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::ServiceContractCompleted {
+        contract_id: contract.id,
+        client_id: contract.client_id,
+        contractor_id: contract.contractor_id,
+      },
+      None,
+    ))
+    .await?;
 
     tx.commit().await?;
     Ok(ledger_tx_id)

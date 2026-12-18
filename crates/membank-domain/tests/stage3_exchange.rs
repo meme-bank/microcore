@@ -69,9 +69,9 @@ fn direct_swap_executes_multi_asset_barter_into_balanced_ledger()
   let gazmem = SecurityId(Uuid::now_v7());
 
   let offer = vec![AssetLot::money(Money::new(dec("200"), mlc)).unwrap(),
-                   AssetLot::item_instance(station)];
+                   AssetLot::item_instance(station),];
   let request = vec![AssetLot::blueprint(iron, QuantityType::Weight(dec("50"))).unwrap(),
-                     AssetLot::security(gazmem, 10).unwrap()];
+                     AssetLot::security(gazmem, 10).unwrap(),];
 
   // Self-swap forbidden
   assert_eq!(DirectSwap::new(alice,

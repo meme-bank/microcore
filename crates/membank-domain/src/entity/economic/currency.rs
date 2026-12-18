@@ -114,8 +114,10 @@ mod holdings_as_vec
     where S: Serializer
   {
     let entries: Vec<HoldingEntry> = map.iter()
-                                        .map(|(asset, amount)| HoldingEntry { asset: asset.clone(),
-                                                                              amount: *amount })
+                                        .map(|(asset, amount)| {
+                                          HoldingEntry { asset: asset.clone(),
+                                                         amount: *amount }
+                                        })
                                         .collect();
     entries.serialize(serializer)
   }

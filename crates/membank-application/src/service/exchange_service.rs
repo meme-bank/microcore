@@ -135,16 +135,15 @@ impl<U, C> ExchangeService<U, C>
     tx.save_wallet(&target_wallet).await?;
     tx.append_rate_history(&history_item).await?;
     tx.append_ledger_tx(&ledger_tx).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::CurrencyRateUpdated { currency_code:
-                                                                                      currency.code,
-                                                                                    official_rate:
-                                                                                      history_item
-                                                                                        .exchange_rate_to_leuro,
-                                                                                    fundamental_rate:
-                                                                                      history_item
-                                                                                        .fundamental_rate_to_leuro },
-                                             None))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::CurrencyRateUpdated {
+        currency_code: currency.code,
+        official_rate: history_item.exchange_rate_to_leuro,
+        fundamental_rate: history_item.fundamental_rate_to_leuro,
+      },
+      None,
+    ))
+    .await?;
 
     tx.commit().await?;
     Ok(history_item)
@@ -181,7 +180,10 @@ impl<U, C> ExchangeService<U, C>
     let out_code = match &quote.output_asset
     {
       AssetId::Currency(code) => code.clone(),
-      _ => return Err(AppError::Validation("AMM currency swap requires currency output asset")),
+      _ =>
+      {
+        return Err(AppError::Validation("AMM currency swap requires currency output asset"));
+      }
     };
 
     let money_in = Money::new_positive(quote.amount_in, input_wallet.currency_code().clone())?;
@@ -191,21 +193,24 @@ impl<U, C> ExchangeService<U, C>
     output_wallet.deposit(&money_out)?;
 
     // Пул учитывается как контрагент клиринга (`AccountId::SYSTEM`) в журнале проводок
-    let ledger_tx = LedgerTransaction::new(LedgerTransactionKind::Exchange,
-                                           vec![LedgerEntry::debit(cmd.trader_id,
-                                                                   AssetLot::money(money_in)?),
-                                                LedgerEntry::credit(AccountId::SYSTEM,
-                                                                    AssetLot::money(Money::new(quote.amount_in,
-                                                                                               input_wallet
-                                                                                                 .currency_code()
-                                                                                                 .clone()))?),
-                                                LedgerEntry::debit(AccountId::SYSTEM,
-                                                                   AssetLot::money(money_out.clone())?),
-                                                LedgerEntry::credit(cmd.trader_id,
-                                                                    AssetLot::money(money_out)?)],
+    let ledger_tx = LedgerTransaction::new(
+                                           LedgerTransactionKind::Exchange,
+                                           vec![
+      LedgerEntry::debit(cmd.trader_id, AssetLot::money(money_in)?),
+      LedgerEntry::credit(
+        AccountId::SYSTEM,
+        AssetLot::money(Money::new(
+          quote.amount_in,
+          input_wallet.currency_code().clone(),
+        ))?,
+      ),
+      LedgerEntry::debit(AccountId::SYSTEM, AssetLot::money(money_out.clone())?),
+      LedgerEntry::credit(cmd.trader_id, AssetLot::money(money_out)?),
+    ],
                                            None,
                                            Some(pool.id.0),
-                                           Some("AMM LiquidityPool swap".into()))?;
+                                           Some("AMM LiquidityPool swap".into()),
+    )?;
 
     // Обновляем суточную (= 1 игровой месяц) свечу для графиков
     let pair = MarketPair::new(pool.asset_a.clone(), pool.asset_b.clone())?;
@@ -285,12 +290,15 @@ impl<U, C> ExchangeService<U, C>
         tx.upsert_candle(&candle).await?;
       }
 
-      tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::OrderBookTraded { pair,
-                                                                                  trade_count:
-                                                                                    executions.len(),
-                                                                                  vwap },
-                                               None))
-        .await?;
+      tx.append_outbox_event(&OutboxEvent::new(
+        OutboxEventKind::OrderBookTraded {
+          pair,
+          trade_count: executions.len(),
+          vwap,
+        },
+        None,
+      ))
+      .await?;
     }
 
     tx.commit().await?;

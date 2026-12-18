@@ -166,8 +166,9 @@ impl<U, C> CraftingService<U, C>
     // 4. Замораживаем роялти на кошельке производителя (если предусмотрены патентом)
     if let Some((_, royalty_money)) = &job.royalty_due
     {
-      let wallet_id = cmd.producer_royalty_wallet_id
-                         .ok_or(AppError::Validation("producer_royalty_wallet_id required for copyrighted recipe"))?;
+      let wallet_id = cmd.producer_royalty_wallet_id.ok_or(AppError::Validation(
+        "producer_royalty_wallet_id required for copyrighted recipe",
+      ))?;
       let mut wallet = tx.get_wallet_for_update(wallet_id)
                          .await?
                          .ok_or(AppError::NotFound("producer royalty wallet"))?;
@@ -327,15 +328,16 @@ impl<U, C> CraftingService<U, C>
                                            Some("Craft output produced".into()))?;
     tx.append_ledger_tx(&output_tx).await?;
     tx.save_craft_job(&job).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::CraftJobCompleted { job_id: job.id,
-                                                                                  producer_id:
-                                                                                    job.producer_id,
-                                                                                  blueprint_id:
-                                                                                    job.blueprint_id,
-                                                                                  batch_count:
-                                                                                    job.batch_count },
-                                             None))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::CraftJobCompleted {
+        job_id: job.id,
+        producer_id: job.producer_id,
+        blueprint_id: job.blueprint_id,
+        batch_count: job.batch_count,
+      },
+      None,
+    ))
+    .await?;
 
     tx.commit().await?;
 

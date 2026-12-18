@@ -293,15 +293,15 @@ fn mint_with_dilution_and_amm_swap_update_candles_and_ledger()
                                                               trust_alpha: dec("0.1") })).unwrap();
   assert_eq!(hist.exchange_rate_to_leuro, dec("0.5"));
 
-  let quote = block_on(svc.swap_currency_in_pool(AmmCurrencySwapCommand { trader_id: trader,
-                                                                          pool_id: pool.id,
-                                                                          input_wallet_id:
-                                                                            trader_kek_w.id,
-                                                                          output_wallet_id:
-                                                                            trader_mlc_w.id,
-                                                                          amount_in: dec("100"),
-                                                                          min_amount_out: dec("90") }))
-    .unwrap();
+  let quote = block_on(svc.swap_currency_in_pool(AmmCurrencySwapCommand {
+    trader_id: trader,
+    pool_id: pool.id,
+    input_wallet_id: trader_kek_w.id,
+    output_wallet_id: trader_mlc_w.id,
+    amount_in: dec("100"),
+    min_amount_out: dec("90"),
+  }))
+  .unwrap();
 
   uow.with_store(|s| {
        assert_eq!(s.wallets[&trader_kek_w.id].available.amount, dec("400"));

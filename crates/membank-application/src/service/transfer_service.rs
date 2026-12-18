@@ -195,15 +195,16 @@ impl<U, C> TransferService<U, C>
     tx.save_wallet(&receiver).await?;
     tx.append_ledger_tx(&ledger_tx).await?;
     tx.append_transfer_note(&note).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::TransferCompleted { tx_id: ledger_tx.id,
-                                                                                  sender_wallet_id:
-                                                                                    sender.id,
-                                                                                  receiver_wallet_id:
-                                                                                    receiver.id,
-                                                                                  amount:
-                                                                                    net_amount.clone() },
-                                             None))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::TransferCompleted {
+        tx_id: ledger_tx.id,
+        sender_wallet_id: sender.id,
+        receiver_wallet_id: receiver.id,
+        amount: net_amount.clone(),
+      },
+      None,
+    ))
+    .await?;
 
     tx.commit().await?;
 

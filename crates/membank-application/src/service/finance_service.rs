@@ -518,15 +518,16 @@ impl<U, C> FinanceService<U, C>
     tx.save_wallet(&borrower_col_w).await?;
     tx.save_wallet(&lender_w).await?;
     tx.append_ledger_tx(&ledger_tx).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::LoanLiquidated { loan_id: loan.id,
-                                                                               borrower_id:
-                                                                                 loan.borrower_id,
-                                                                               lender_id:
-                                                                                 loan.lender_id,
-                                                                               seized_hold_id:
-                                                                                 hold_id },
-                                             None))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::LoanLiquidated {
+        loan_id: loan.id,
+        borrower_id: loan.borrower_id,
+        lender_id: loan.lender_id,
+        seized_hold_id: hold_id,
+      },
+      None,
+    ))
+    .await?;
 
     tx.commit().await?;
     Ok(ledger_tx.id)
@@ -630,17 +631,16 @@ impl<U, C> FinanceService<U, C>
       tx.save_wallet(w).await?;
     }
     tx.append_ledger_tx(&ledger_tx).await?;
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::DividendsDistributed { security_id:
-                                                                                       share.id,
-                                                                                     issuer_org_id:
-                                                                                       share.issuer_org_id,
-                                                                                     total_gross:
-                                                                                       total_gross
-                                                                                         .clone(),
-                                                                                     shareholders_count:
-                                                                                       payouts.len() },
-                                             None))
-      .await?;
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::DividendsDistributed {
+        security_id: share.id,
+        issuer_org_id: share.issuer_org_id,
+        total_gross: total_gross.clone(),
+        shareholders_count: payouts.len(),
+      },
+      None,
+    ))
+    .await?;
 
     tx.commit().await?;
 

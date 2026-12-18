@@ -129,7 +129,7 @@ impl Listing
                              vec![LedgerEntry::debit(buyer_id, self.price_lot.clone()),
                                   LedgerEntry::credit(self.seller_id, self.price_lot.clone()),
                                   LedgerEntry::debit(self.seller_id, self.offered_lot.clone()),
-                                  LedgerEntry::credit(buyer_id, self.offered_lot.clone())],
+                                  LedgerEntry::credit(buyer_id, self.offered_lot.clone()),],
                              None,
                              Some(self.id.0),
                              Some("Listing purchase".into()))?;

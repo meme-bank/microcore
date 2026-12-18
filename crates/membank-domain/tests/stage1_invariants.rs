@@ -394,7 +394,7 @@ fn ledger_enforces_strict_double_entry_accounting()
                                             LedgerEntry::debit(alice, station_lot.clone()),
                                             LedgerEntry::credit(bob, station_lot),
                                             LedgerEntry::debit(bob, iron_lot.clone()),
-                                            LedgerEntry::credit(alice, iron_lot)],
+                                            LedgerEntry::credit(alice, iron_lot),],
                                        None,
                                        None,
                                        Some("Бартер".into())).unwrap();

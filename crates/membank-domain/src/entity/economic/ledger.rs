@@ -314,7 +314,7 @@ impl LedgerTransaction
   {
     Self::new(kind,
               vec![LedgerEntry::debit(from, lot.clone()),
-                   LedgerEntry::credit(to, lot)],
+                   LedgerEntry::credit(to, lot),],
               initiated_by_app_id,
               reference_id,
               description)

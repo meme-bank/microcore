@@ -195,8 +195,8 @@ impl Clock for ManualClock
 
 async fn setup_pg() -> PgPool
 {
-  let url = env::var("DATABASE_URL")
-    .expect("DATABASE_URL must be set to run PostgreSQL integration tests");
+  let url =
+    env::var("DATABASE_URL").expect("DATABASE_URL must be set to run PostgreSQL integration tests");
   let pool = PgPoolOptions::new().max_connections(16)
                                  .connect(&url)
                                  .await
@@ -205,7 +205,7 @@ async fn setup_pg() -> PgPool
 
   // Чистим все доменные и служебные таблицы между тестами для полной детерминированности
   sqlx::query(
-    "TRUNCATE TABLE \
+              "TRUNCATE TABLE \
        webhook_deliveries, outbox_events, idempotency_keys, payment_intents, \
        spending_allowances, merchant_configs, admin_audit_log, \
        transfer_notes, ledger_entries, ledger_transactions, holds, \
@@ -218,10 +218,9 @@ async fn setup_pg() -> PgPool
        market_candles, game_calendar_ticks, contract_tick_log, search_index, \
        currency_rate_history, wallets, currencies, photos, settings \
      RESTART IDENTITY CASCADE",
-  )
-  .execute(&pool)
-  .await
-  .expect("failed to truncate tables");
+  ).execute(&pool)
+   .await
+   .expect("failed to truncate tables");
 
   // Базовая валюта Левро (MLC)
   let uow = PgUnitOfWork::new(pool.clone());
@@ -301,10 +300,9 @@ async fn migration_wallet_transfer_with_tax_and_realtime_outbox_notify_trigger()
     .expect("PgListener recv failed");
   assert_eq!(notification.channel(), "outbox_new");
 
-  let outbox_id: Uuid = sqlx::query_scalar("SELECT id FROM outbox_events")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+  let outbox_id: Uuid = sqlx::query_scalar("SELECT id FROM outbox_events").fetch_one(&pool)
+                                                                          .await
+                                                                          .unwrap();
   assert_eq!(notification.payload(), outbox_id.to_string());
 
   // 5. Проверяем балансы, проводки двойной бухгалтерии (сумма = 0) и transfer_notes
@@ -333,14 +331,13 @@ async fn migration_wallet_transfer_with_tax_and_realtime_outbox_notify_trigger()
   drop(verify_tx);
 
   let (debit_cnt, credit_cnt): (i64, i64) = sqlx::query_as(
-    "SELECT \
+                                                           "SELECT \
        COUNT(*) FILTER (WHERE direction = 'Debit'), \
        COUNT(*) FILTER (WHERE direction = 'Credit') \
      FROM ledger_entries",
-  )
-  .fetch_one(&pool)
-  .await
-  .unwrap();
+  ).fetch_one(&pool)
+                                            .await
+                                            .unwrap();
   let note_types: Vec<String> =
     sqlx::query_scalar("SELECT note_type FROM transfer_notes ORDER BY note_type ASC")
       .fetch_all(&pool)
@@ -363,10 +360,9 @@ async fn migration_wallet_transfer_with_tax_and_realtime_outbox_notify_trigger()
                .unwrap_err();
   assert!(matches!(err, AppError::Wallet(WalletError::InsufficientFunds { .. })));
 
-  let outbox_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM outbox_events")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+  let outbox_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM outbox_events").fetch_one(&pool)
+                                                                                .await
+                                                                                .unwrap();
   assert_eq!(outbox_cnt, 1);
 }
 
@@ -380,7 +376,10 @@ async fn rollback_on_drop_keeps_wallets_ledger_outbox_and_search_clean()
 
   let alice = AccountId::new(1);
   let bob = AccountId::new(2);
-  let w_alice = Wallet::new(alice, Money::new(dec("500"), mlc.clone()), "Алиса".into(), None).unwrap();
+  let w_alice = Wallet::new(alice,
+                            Money::new(dec("500"), mlc.clone()),
+                            "Алиса".into(),
+                            None).unwrap();
   let w_bob = Wallet::new(bob, Money::zero(mlc.clone()), "Боб".into(), None).unwrap();
 
   {
@@ -412,21 +411,23 @@ async fn rollback_on_drop_keeps_wallets_ledger_outbox_and_search_clean()
     let ltx = LedgerTransaction::simple_transfer(LedgerTransactionKind::Transfer,
                                                  alice,
                                                  bob,
-                                                 AssetLot::money(Money::new(dec("200"), mlc.clone()))
-                                                   .unwrap(),
+                                                 AssetLot::money(Money::new(dec("200"),
+                                                                            mlc.clone())).unwrap(),
                                                  None,
                                                  None,
                                                  Some("Rolled back".into())).unwrap();
     tx.append_ledger_tx(&ltx).await.unwrap();
-    tx.append_outbox_event(&OutboxEvent::new(OutboxEventKind::TransferCompleted { tx_id: ltx.id,
-                                                                                  sender_wallet_id:
-                                                                                    w_alice.id,
-                                                                                  receiver_wallet_id:
-                                                                                    w_bob.id,
-                                                                                  amount: Money::new(dec("200"), mlc) },
-                                             None))
-      .await
-      .unwrap();
+    tx.append_outbox_event(&OutboxEvent::new(
+      OutboxEventKind::TransferCompleted {
+        tx_id: ltx.id,
+        sender_wallet_id: w_alice.id,
+        receiver_wallet_id: w_bob.id,
+        amount: Money::new(dec("200"), mlc),
+      },
+      None,
+    ))
+    .await
+    .unwrap();
 
     PgSearchRepository::upsert_in_tx(tx.conn(),
                                      &SearchDocument { entity_type: "account".into(),
@@ -435,9 +436,8 @@ async fn rollback_on_drop_keeps_wallets_ledger_outbox_and_search_clean()
                                                        subtitle: None,
                                                        body: None,
                                                        icon_id: None,
-                                                       popularity: 1.0 })
-      .await
-      .unwrap();
+                                                       popularity: 1. }).await
+                                                                        .unwrap();
     // Drop без commit() -> PostgreSQL обязан откатить всё!
   }
 
@@ -453,18 +453,16 @@ async fn rollback_on_drop_keeps_wallets_ledger_outbox_and_search_clean()
   assert_eq!(a_after.available.amount, dec("500"));
   assert_eq!(b_after.available.amount, dec("0"));
 
-  let ledger_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-  let outbox_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM outbox_events")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-  let search_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM search_index")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+  let ledger_cnt: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions").fetch_one(&pool)
+                                                                  .await
+                                                                  .unwrap();
+  let outbox_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM outbox_events").fetch_one(&pool)
+                                                                                .await
+                                                                                .unwrap();
+  let search_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM search_index").fetch_one(&pool)
+                                                                               .await
+                                                                               .unwrap();
   assert_eq!(ledger_cnt, 0);
   assert_eq!(outbox_cnt, 0);
   assert_eq!(search_cnt, 0);
@@ -480,8 +478,14 @@ async fn concurrent_opposite_transfers_never_deadlock_and_conserve_total_balance
 
   let alice = AccountId::new(10);
   let bob = AccountId::new(20);
-  let w_a = Wallet::new(alice, Money::new(dec("1000"), mlc.clone()), "Алиса".into(), None).unwrap();
-  let w_b = Wallet::new(bob, Money::new(dec("1000"), mlc.clone()), "Боб".into(), None).unwrap();
+  let w_a = Wallet::new(alice,
+                        Money::new(dec("1000"), mlc.clone()),
+                        "Алиса".into(),
+                        None).unwrap();
+  let w_b = Wallet::new(bob,
+                        Money::new(dec("1000"), mlc.clone()),
+                        "Боб".into(),
+                        None).unwrap();
 
   {
     let mut tx = uow.begin().await.unwrap();
@@ -533,10 +537,10 @@ async fn concurrent_opposite_transfers_never_deadlock_and_conserve_total_balance
   assert_eq!(final_a.available.amount, dec("1000"));
   assert_eq!(final_b.available.amount, dec("1000"));
 
-  let ledger_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+  let ledger_cnt: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions").fetch_one(&pool)
+                                                                  .await
+                                                                  .unwrap();
   assert_eq!(ledger_cnt, 20);
 }
 
@@ -557,7 +561,8 @@ async fn db_check_constraints_payments_outbox_skip_locked_candles_and_search()
   .bind(Uuid::now_v7())
   .execute(&pool)
   .await;
-  assert!(neg_res.is_err(), "CHECK (available >= 0) must reject negative balance");
+  assert!(neg_res.is_err(),
+          "CHECK (available >= 0) must reject negative balance");
 
   let reserve_auto_res = sqlx::query(
     "INSERT INTO wallets (id, owner_id, currency_code, available, held, kind, allow_delegated_debit, name) \
@@ -605,7 +610,9 @@ async fn db_check_constraints_payments_outbox_skip_locked_candles_and_search()
                                           idempotency_key: "pg-idem-1".into(),
                                           description: Some("Покупка".into()) };
 
-  let r1 = pay_svc.debit_via_allowance(debit_cmd.clone()).await.unwrap();
+  let r1 = pay_svc.debit_via_allowance(debit_cmd.clone())
+                  .await
+                  .unwrap();
   let r2 = pay_svc.debit_via_allowance(debit_cmd).await.unwrap();
   assert!(!r1.replayed);
   assert!(r2.replayed);
@@ -629,19 +636,24 @@ async fn db_check_constraints_payments_outbox_skip_locked_candles_and_search()
   outbox.mark_delivered(claimed_id).await.unwrap();
 
   // PaymentIntent Hold -> Authorize -> Capture
-  let intent_cmd =
-    CreatePaymentIntentCommand { app_id: bot_app.clone(),
-                                 merchant_id: shop,
-                                 lot: AssetLot::money(Money::new(dec("40"), mlc.clone())).unwrap(),
-                                 capture_mode: CaptureMode::Hold,
-                                 idempotency_key: "pg-order-77".into(),
-                                 description: Some("Заказ #77".into()),
-                                 expires_at: now + Duration::hours(1) };
-  let i1 = pay_svc.create_payment_intent(intent_cmd.clone()).await.unwrap();
+  let intent_cmd = CreatePaymentIntentCommand { app_id: bot_app.clone(),
+                                                merchant_id: shop,
+                                                lot:
+                                                  AssetLot::money(Money::new(dec("40"),
+                                                                             mlc.clone())).unwrap(),
+                                                capture_mode: CaptureMode::Hold,
+                                                idempotency_key: "pg-order-77".into(),
+                                                description: Some("Заказ #77".into()),
+                                                expires_at: now + Duration::hours(1) };
+  let i1 = pay_svc.create_payment_intent(intent_cmd.clone())
+                  .await
+                  .unwrap();
   let i2 = pay_svc.create_payment_intent(intent_cmd).await.unwrap();
   assert_eq!(i1.id, i2.id);
 
-  pay_svc.authorize_intent_hold(i1.id, player, auto_w.id).await.unwrap();
+  pay_svc.authorize_intent_hold(i1.id, player, auto_w.id)
+         .await
+         .unwrap();
   pay_svc.capture_intent_hold(i1.id, &bot_app, auto_w.id, shop_w.id)
          .await
          .unwrap();
@@ -699,7 +711,7 @@ async fn db_check_constraints_payments_outbox_skip_locked_candles_and_search()
                                            subtitle: Some("Государство".into()),
                                            body: Some("Закон о налогах и торговле".into()),
                                            icon_id: None,
-                                           popularity: 100.0 })
+                                           popularity: 100. })
         .await
         .unwrap();
 
@@ -796,18 +808,20 @@ async fn exchange_mint_dilution_amm_swap_and_order_book_on_postgres()
   assert_eq!(hist.exchange_rate_to_leuro, dec("0.5"));
 
   // 2. AMM-обмен KEK -> MLC с записью свечи
-  let quote = svc.swap_currency_in_pool(AmmCurrencySwapCommand { trader_id: trader,
-                                                                 pool_id: amm.id,
-                                                                 input_wallet_id: trader_kek_w.id,
-                                                                 output_wallet_id: trader_mlc_w.id,
-                                                                 amount_in: dec("100"),
-                                                                 min_amount_out: dec("90") })
-                 .await
-                 .unwrap();
+  let quote =
+    svc.swap_currency_in_pool(AmmCurrencySwapCommand { trader_id: trader,
+                                                       pool_id: amm.id,
+                                                       input_wallet_id: trader_kek_w.id,
+                                                       output_wallet_id: trader_mlc_w.id,
+                                                       amount_in: dec("100"),
+                                                       min_amount_out: dec("90") })
+       .await
+       .unwrap();
 
   // 3. Биржевой стакан OrderBook (лимитный sell + пересекающий buy -> исполнение + VWAP свеча)
   let pair = MarketPair::new(AssetId::Currency(kek), AssetId::Currency(mlc)).unwrap();
-  let sell = Order::new_limit(maker, pair.clone(), OrderSide::Sell, dec("0.55"), dec("50")).unwrap();
+  let sell =
+    Order::new_limit(maker, pair.clone(), OrderSide::Sell, dec("0.55"), dec("50")).unwrap();
   let (sell_res, exec0) = svc.place_order(sell).await.unwrap();
   assert_eq!(sell_res.status, OrderStatus::Open);
   assert!(exec0.is_empty());
@@ -844,18 +858,17 @@ async fn exchange_mint_dilution_amm_swap_and_order_book_on_postgres()
     assert!(tx.get_order_book(&pair).await.unwrap().is_some());
   }
 
-  let rate_hist_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM currency_rate_history")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-  let candle_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM market_candles")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-  let ledger_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+  let rate_hist_cnt: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM currency_rate_history").fetch_one(&pool)
+                                                                    .await
+                                                                    .unwrap();
+  let candle_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM market_candles").fetch_one(&pool)
+                                                                                 .await
+                                                                                 .unwrap();
+  let ledger_cnt: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions").fetch_one(&pool)
+                                                                  .await
+                                                                  .unwrap();
   assert_eq!(rate_hist_cnt, 1);
   assert_eq!(candle_cnt, 1); // AMM swap и OrderBook trade агрегируются в одну дневную свечу пары
   assert_eq!(ledger_cnt, 2);
@@ -909,15 +922,14 @@ async fn crafting_full_lifecycle_on_postgres()
                                                  expires_at: Some(start_time
                                                                   + Duration::days(30)) });
   // Два ингредиента в обратном порядке (проверяем детерминированную сортировку блокировок)
-  gear_bp.craft_info = Some(CraftInfo { crafting_station_id: Some(lathe_bp.id),
-                                        station_wear: 10,
-                                        crafting_time: 60,
-                                        recipe: vec![Ingredient { blueprint_id: coal_bp.id,
-                                                                  amount:
-                                                                    QuantityType::Weight(dec("1")) },
-                                                     Ingredient { blueprint_id: iron_bp.id,
-                                                                  amount:
-                                                                    QuantityType::Weight(dec("2")) }] });
+  gear_bp.craft_info =
+    Some(CraftInfo { crafting_station_id: Some(lathe_bp.id),
+                     station_wear: 10,
+                     crafting_time: 60,
+                     recipe: vec![Ingredient { blueprint_id: coal_bp.id,
+                                               amount: QuantityType::Weight(dec("1")) },
+                                  Ingredient { blueprint_id: iron_bp.id,
+                                               amount: QuantityType::Weight(dec("2")) },] });
 
   let lathe = ItemInstance::new(lathe_bp.id, producer, producer, 50, None).unwrap();
   let iron_stock =
@@ -955,18 +967,18 @@ async fn crafting_full_lifecycle_on_postgres()
                .unwrap();
 
   clock.advance(Duration::seconds(100));
-  let early = svc.complete_craft(CompleteCraftCommand { job_id: job.id,
-                                                        producer_royalty_wallet_id:
-                                                          Some(prod_w.id),
-                                                        patent_owner_wallet_id:
-                                                          Some(owner_w.id) })
-                 .await
-                 .unwrap_err();
+  let early =
+    svc.complete_craft(CompleteCraftCommand { job_id: job.id,
+                                              producer_royalty_wallet_id: Some(prod_w.id),
+                                              patent_owner_wallet_id: Some(owner_w.id) })
+       .await
+       .unwrap_err();
   assert!(matches!(early, AppError::CraftJob(CraftJobError::NotReadyYet { .. })));
 
   clock.advance(Duration::seconds(200));
   let res = svc.complete_craft(CompleteCraftCommand { job_id: job.id,
-                                                      producer_royalty_wallet_id: Some(prod_w.id),
+                                                      producer_royalty_wallet_id:
+                                                        Some(prod_w.id),
                                                       patent_owner_wallet_id: Some(owner_w.id) })
                .await
                .unwrap();
@@ -1087,46 +1099,48 @@ async fn finance_deposits_insolvency_loans_repay_liquidate_and_dividends_on_post
   let tick = TickService::new(uow.clone(), clock);
 
   // 1. Вклад 1000 MLC -> 200 в резерв, 800 на оперсчёт; тик месяца 1 идемпотентен
-  let deposit = fin.open_deposit(OpenDepositCommand { bank_id,
-                                                      depositor_id: depositor,
-                                                      depositor_wallet_id: depositor_w.id,
-                                                      bank_operational_wallet_id: bank_op_w.id,
-                                                      bank_reserve_wallet_id: bank_res_w.id,
-                                                      principal: Money::new(dec("1000"),
-                                                                            mlc.clone()),
-                                                      principal_value_in_mlc: dec("1000"),
-                                                      apr: AnnualPercentageRate::from_percent(dec("12"))
-                                                        .unwrap(),
-                                                      kind: DepositKind::Demand,
-                                                      capitalize_interest: false })
-                   .await
-                   .unwrap();
+  let deposit =
+    fin.open_deposit(OpenDepositCommand { bank_id,
+                                          depositor_id: depositor,
+                                          depositor_wallet_id: depositor_w.id,
+                                          bank_operational_wallet_id: bank_op_w.id,
+                                          bank_reserve_wallet_id: bank_res_w.id,
+                                          principal: Money::new(dec("1000"), mlc.clone()),
+                                          principal_value_in_mlc: dec("1000"),
+                                          apr:
+                                            AnnualPercentageRate::from_percent(dec("12")).unwrap(),
+                                          kind: DepositKind::Demand,
+                                          capitalize_interest: false })
+       .await
+       .unwrap();
 
   let out1 = tick.process_deposit_monthly_tick(deposit.id, 1, bank_op_w.id, depositor_w.id)
                  .await
                  .unwrap();
-  assert_eq!(out1, DepositTickOutcome::InterestPaid(Money::new(dec("10"), mlc.clone())));
+  assert_eq!(out1,
+             DepositTickOutcome::InterestPaid(Money::new(dec("10"), mlc.clone())));
 
   let out1_replay = tick.process_deposit_monthly_tick(deposit.id, 1, bank_op_w.id, depositor_w.id)
                         .await;
   assert!(matches!(out1_replay, Err(AppError::Deposit(_))));
 
   // 2. Залоговый кредит #1 -> полное погашение (loans -> holds -> wallets ASC + рост CreditScore)
-  let loan_good = fin.issue_secured_loan(IssueSecuredLoanCommand {
-                       lender_id: bank_id,
-                       borrower_id: borrower,
-                       lender_wallet_id: bank_op_w.id,
-                       borrower_wallet_id: borrower_w.id,
-                       collateral_wallet_id: borrower_w.id,
-                       principal: Money::new(dec("500"), mlc.clone()),
-                       collateral_amount: Money::new(dec("700"), mlc.clone()),
-                       apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
-                       term_game_months: 6,
-                       max_missed_payments: 3,
-                       liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
-                     })
-                     .await
-                     .unwrap();
+  let loan_good = fin
+    .issue_secured_loan(IssueSecuredLoanCommand {
+      lender_id: bank_id,
+      borrower_id: borrower,
+      lender_wallet_id: bank_op_w.id,
+      borrower_wallet_id: borrower_w.id,
+      collateral_wallet_id: borrower_w.id,
+      principal: Money::new(dec("500"), mlc.clone()),
+      collateral_amount: Money::new(dec("700"), mlc.clone()),
+      apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
+      term_game_months: 6,
+      max_missed_payments: 3,
+      liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
+    })
+    .await
+    .unwrap();
 
   let change = fin.repay_loan(loan_good.id,
                               borrower,
@@ -1152,26 +1166,28 @@ async fn finance_deposits_insolvency_loans_repay_liquidate_and_dividends_on_post
   }
 
   // 3. Залоговый кредит #2 -> падение залога -> автоликвидация по LTV + падение CreditScore
-  let loan_bad = fin.issue_secured_loan(IssueSecuredLoanCommand {
-                      lender_id: bank_id,
-                      borrower_id: borrower,
-                      lender_wallet_id: bank_op_w.id,
-                      borrower_wallet_id: borrower_w.id,
-                      collateral_wallet_id: borrower_w.id,
-                      principal: Money::new(dec("1000"), mlc.clone()),
-                      collateral_amount: Money::new(dec("1500"), mlc.clone()),
-                      apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
-                      term_game_months: 12,
-                      max_missed_payments: 3,
-                      liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
-                    })
-                    .await
-                    .unwrap();
+  let loan_bad = fin
+    .issue_secured_loan(IssueSecuredLoanCommand {
+      lender_id: bank_id,
+      borrower_id: borrower,
+      lender_wallet_id: bank_op_w.id,
+      borrower_wallet_id: borrower_w.id,
+      collateral_wallet_id: borrower_w.id,
+      principal: Money::new(dec("1000"), mlc.clone()),
+      collateral_amount: Money::new(dec("1500"), mlc.clone()),
+      apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
+      term_game_months: 12,
+      max_missed_payments: 3,
+      liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
+    })
+    .await
+    .unwrap();
 
   fin.liquidate_secured_loan(LiquidateLoanCommand { loan_id: loan_bad.id,
                                                     debt_in_mlc: dec("1000"),
                                                     collateral_value_in_mlc: dec("1100"),
-                                                    borrower_collateral_wallet_id: borrower_w.id,
+                                                    borrower_collateral_wallet_id:
+                                                      borrower_w.id,
                                                     lender_receive_wallet_id: bank_op_w.id })
      .await
      .unwrap();
@@ -1189,27 +1205,27 @@ async fn finance_deposits_insolvency_loans_repay_liquidate_and_dividends_on_post
   sh_wallets.insert(bank_id, bank_op_w.id);
   sh_wallets.insert(borrower, borrower_w.id);
 
-  let div = fin.distribute_dividends(DistributeDividendsCommand {
-                 security_id: share.id,
-                 actor_id: corp,
-                 company_wallet_id: corp_w.id,
-                 dividend_per_share: Money::new(dec("1.5"), mlc),
-                 shareholder_wallets: sh_wallets,
-                 tax_jurisdiction_id: Some(regulator),
-                 treasury_wallet_id: Some(treasury_w.id),
-               })
-               .await
-               .unwrap();
+  let div =
+    fin.distribute_dividends(DistributeDividendsCommand { security_id: share.id,
+                                                          actor_id: corp,
+                                                          company_wallet_id: corp_w.id,
+                                                          dividend_per_share: Money::new(dec("1.5"),
+                                                                                         mlc),
+                                                          shareholder_wallets: sh_wallets,
+                                                          tax_jurisdiction_id: Some(regulator),
+                                                          treasury_wallet_id:
+                                                            Some(treasury_w.id) })
+       .await
+       .unwrap();
   assert_eq!(div.total_gross.amount, dec("1500.0"));
   assert_eq!(div.total_tax.amount, dec("150.0"));
   assert_eq!(div.total_net.amount, dec("1350.0"));
 
   // 5. Обнуляем операционную ликвидность банка -> тик месяца 2 объявляет банкротство без печати денег
-  sqlx::query("UPDATE wallets SET available = 5 WHERE id = $1")
-    .bind(bank_op_w.id.0)
-    .execute(&pool)
-    .await
-    .unwrap();
+  sqlx::query("UPDATE wallets SET available = 5 WHERE id = $1").bind(bank_op_w.id.0)
+                                                               .execute(&pool)
+                                                               .await
+                                                               .unwrap();
 
   let out2 = tick.process_deposit_monthly_tick(deposit.id, 2, bank_op_w.id, depositor_w.id)
                  .await
@@ -1217,11 +1233,7 @@ async fn finance_deposits_insolvency_loans_repay_liquidate_and_dividends_on_post
   assert_eq!(out2, DepositTickOutcome::BankInsolvent);
 
   let mut tx = uow.begin().await.unwrap();
-  assert!(matches!(tx.get_bank_profile(bank_id)
-                     .await
-                     .unwrap()
-                     .unwrap()
-                     .status,
+  assert!(matches!(tx.get_bank_profile(bank_id).await.unwrap().unwrap().status,
                    BankStatus::Insolvent { .. }));
 }
 
@@ -1291,11 +1303,15 @@ async fn trade_extraction_demographics_dispute_and_subscription_on_postgres()
   let tick = TickService::new(uow.clone(), clock.clone());
 
   // 1. Добыча 200 кг -> 170 кг шахтёру, 30 кг государству + сброс квоты с демографией (1800)
-  let ext = trade.extract_resource(node.id, miner, dec("200")).await.unwrap();
+  let ext = trade.extract_resource(node.id, miner, dec("200"))
+                 .await
+                 .unwrap();
   assert_eq!(ext.producer_share, dec("170"));
   assert_eq!(ext.state_royalty_share, dec("30"));
 
-  let reset_cap = tick.reset_resource_node_monthly(node.id, true).await.unwrap();
+  let reset_cap = tick.reset_resource_node_monthly(node.id, true)
+                      .await
+                      .unwrap();
   assert_eq!(reset_cap, dec("1800"));
 
   // 2. Контракт на услугу: эскроу 500 MLC -> сдача -> спор -> арбитр делит 60% / 40%
@@ -1343,13 +1359,13 @@ async fn trade_extraction_demographics_dispute_and_subscription_on_postgres()
   let s1 = tick.process_subscription_tick(sub.id, miner_w.id, contractor_w.id)
                .await
                .unwrap();
-  assert_eq!(s1, SubscriptionTickOutcome::Charged(Money::new(dec("30"), mlc)));
+  assert_eq!(s1,
+             SubscriptionTickOutcome::Charged(Money::new(dec("30"), mlc)));
 
-  sqlx::query("UPDATE wallets SET available = 0 WHERE id = $1")
-    .bind(miner_w.id.0)
-    .execute(&pool)
-    .await
-    .unwrap();
+  sqlx::query("UPDATE wallets SET available = 0 WHERE id = $1").bind(miner_w.id.0)
+                                                               .execute(&pool)
+                                                               .await
+                                                               .unwrap();
 
   clock.advance(Duration::days(1));
   let s2 = tick.process_subscription_tick(sub.id, miner_w.id, contractor_w.id)
@@ -1410,16 +1426,17 @@ async fn concurrent_allowance_debits_prevent_double_spend_and_respect_period_lim
     let app_c = bot_app.clone();
     let mlc_c = mlc.clone();
     handles.push(tokio::spawn(async move {
-                   svc_c.debit_via_allowance(DelegatedDebitCommand { app_id: app_c,
-                                                                     allowance_id: allowance.id,
-                                                                     recipient_wallet_id: shop_w.id,
-                                                                     amount: Money::new(dec("25"),
-                                                                                        mlc_c),
-                                                                     idempotency_key:
-                                                                       format!("conc-debit-{i}"),
-                                                                     description: None })
-                        .await
-                 }));
+             svc_c
+        .debit_via_allowance(DelegatedDebitCommand {
+          app_id: app_c,
+          allowance_id: allowance.id,
+          recipient_wallet_id: shop_w.id,
+          amount: Money::new(dec("25"), mlc_c),
+          idempotency_key: format!("conc-debit-{i}"),
+          description: None,
+        })
+        .await
+           }));
   }
 
   let mut ok_count = 0usize;
@@ -1437,7 +1454,8 @@ async fn concurrent_allowance_debits_prevent_double_spend_and_respect_period_lim
     }
   }
 
-  assert_eq!(ok_count, 3, "expected exactly 3 debits within 75 MLC period limit");
+  assert_eq!(ok_count, 3,
+             "expected exactly 3 debits within 75 MLC period limit");
   assert_eq!(err_count, 7);
 
   let mut tx = uow.begin().await.unwrap();
@@ -1448,10 +1466,10 @@ async fn concurrent_allowance_debits_prevent_double_spend_and_respect_period_lim
   assert_eq!(final_shop.available.amount, dec("75"));
   assert_eq!(final_allow.spent_in_period, dec("75"));
 
-  let ledger_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+  let ledger_cnt: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM ledger_transactions").fetch_one(&pool)
+                                                                  .await
+                                                                  .unwrap();
   assert_eq!(ledger_cnt, 3);
 }
 
@@ -1488,56 +1506,67 @@ async fn concurrent_loan_repay_vs_liquidate_no_deadlock_and_exactly_one_wins()
       tx.commit().await.unwrap();
     }
 
-    let loan = fin.issue_secured_loan(IssueSecuredLoanCommand {
-                    lender_id: lender,
-                    borrower_id: borrower,
-                    lender_wallet_id: lender_w.id,
-                    borrower_wallet_id: borrower_w.id,
-                    collateral_wallet_id: borrower_w.id,
-                    principal: Money::new(dec("1000"), mlc.clone()),
-                    collateral_amount: Money::new(dec("1500"), mlc.clone()),
-                    apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
-                    term_game_months: 12,
-                    max_missed_payments: 3,
-                    liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
-                  })
-                  .await
-                  .unwrap();
+    let loan = fin
+      .issue_secured_loan(IssueSecuredLoanCommand {
+        lender_id: lender,
+        borrower_id: borrower,
+        lender_wallet_id: lender_w.id,
+        borrower_wallet_id: borrower_w.id,
+        collateral_wallet_id: borrower_w.id,
+        principal: Money::new(dec("1000"), mlc.clone()),
+        collateral_amount: Money::new(dec("1500"), mlc.clone()),
+        apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
+        term_game_months: 12,
+        max_missed_payments: 3,
+        liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
+      })
+      .await
+      .unwrap();
 
     let fin_repay = Arc::clone(&fin);
     let fin_liq = Arc::clone(&fin);
     let mlc_c = mlc.clone();
 
     let (repay_res, liq_res) = tokio::join!(
-      tokio::spawn(async move {
-        fin_repay.repay_loan(loan.id,
-                             borrower,
-                             borrower_w.id,
-                             lender_w.id,
-                             Some(borrower_w.id),
-                             Money::new(dec("1000"), mlc_c))
-                 .await
-      }),
-      tokio::spawn(async move {
-        fin_liq.liquidate_secured_loan(LiquidateLoanCommand { loan_id: loan.id,
-                                                              debt_in_mlc: dec("1000"),
-                                                              collateral_value_in_mlc: dec("1100"),
-                                                              borrower_collateral_wallet_id:
-                                                                borrower_w.id,
-                                                              lender_receive_wallet_id:
-                                                                lender_w.id })
-               .await
-      })
+                                            tokio::spawn(async move {
+                                              fin_repay.repay_loan(loan.id,
+                                                                   borrower,
+                                                                   borrower_w.id,
+                                                                   lender_w.id,
+                                                                   Some(borrower_w.id),
+                                                                   Money::new(dec("1000"), mlc_c))
+                                                       .await
+                                            }),
+                                            tokio::spawn(async move {
+                                              fin_liq
+          .liquidate_secured_loan(LiquidateLoanCommand {
+            loan_id: loan.id,
+            debt_in_mlc: dec("1000"),
+            collateral_value_in_mlc: dec("1100"),
+            borrower_collateral_wallet_id: borrower_w.id,
+            lender_receive_wallet_id: lender_w.id,
+          })
+          .await
+                                            })
     );
 
     let r_ok = repay_res.expect("repay panicked").is_ok();
     let l_ok = liq_res.expect("liquidate panicked").is_ok();
-    assert_ne!(r_ok, l_ok, "exactly one of repay or liquidate must win (round {round})");
+    assert_ne!(r_ok, l_ok,
+               "exactly one of repay or liquidate must win (round {round})");
 
     let mut tx = uow.begin().await.unwrap();
-    let lw = tx.get_wallet_for_update(lender_w.id).await.unwrap().unwrap();
-    let bw = tx.get_wallet_for_update(borrower_w.id).await.unwrap().unwrap();
-    assert_eq!(bw.held.amount, Decimal::ZERO, "collateral hold must be fully cleared");
+    let lw = tx.get_wallet_for_update(lender_w.id)
+               .await
+               .unwrap()
+               .unwrap();
+    let bw = tx.get_wallet_for_update(borrower_w.id)
+               .await
+               .unwrap()
+               .unwrap();
+    assert_eq!(bw.held.amount,
+               Decimal::ZERO,
+               "collateral hold must be fully cleared");
     assert_eq!(lw.available.amount + bw.available.amount,
                initial_total,
                "total money supply must be strictly conserved");
@@ -1585,25 +1614,27 @@ async fn concurrent_overlapping_crafts_no_deadlock_and_station_exclusive_lock()
                                     "Iron+Coal".into(),
                                     PhotoId(Uuid::now_v7()),
                                     QuantityType::Pieces(1));
-  bp_1.craft_info = Some(CraftInfo { crafting_station_id: None,
-                                     station_wear: 0,
-                                     crafting_time: 30,
-                                     recipe: vec![Ingredient { blueprint_id: iron_bp.id,
-                                                               amount: QuantityType::Weight(dec("2")) },
-                                                  Ingredient { blueprint_id: coal_bp.id,
-                                                               amount: QuantityType::Weight(dec("2")) }] });
+  bp_1.craft_info =
+    Some(CraftInfo { crafting_station_id: None,
+                     station_wear: 0,
+                     crafting_time: 30,
+                     recipe: vec![Ingredient { blueprint_id: iron_bp.id,
+                                               amount: QuantityType::Weight(dec("2")) },
+                                  Ingredient { blueprint_id: coal_bp.id,
+                                               amount: QuantityType::Weight(dec("2")) },] });
 
   let mut bp_2 = BlueprintItem::new("Сплав-2".into(),
                                     "Coal+Iron".into(),
                                     PhotoId(Uuid::now_v7()),
                                     QuantityType::Pieces(1));
-  bp_2.craft_info = Some(CraftInfo { crafting_station_id: None,
-                                     station_wear: 0,
-                                     crafting_time: 30,
-                                     recipe: vec![Ingredient { blueprint_id: coal_bp.id,
-                                                               amount: QuantityType::Weight(dec("2")) },
-                                                  Ingredient { blueprint_id: iron_bp.id,
-                                                               amount: QuantityType::Weight(dec("2")) }] });
+  bp_2.craft_info =
+    Some(CraftInfo { crafting_station_id: None,
+                     station_wear: 0,
+                     crafting_time: 30,
+                     recipe: vec![Ingredient { blueprint_id: coal_bp.id,
+                                               amount: QuantityType::Weight(dec("2")) },
+                                  Ingredient { blueprint_id: iron_bp.id,
+                                               amount: QuantityType::Weight(dec("2")) },] });
 
   let lathe = ItemInstance::new(lathe_bp.id, producer, producer, 100, None).unwrap();
   // Сырья хватит: 1 кг железа на 1 крафт со станком + 12 кг железа и 12 кг угля на 6 крафтов сплавов
@@ -1635,10 +1666,13 @@ async fn concurrent_overlapping_crafts_no_deadlock_and_station_exclusive_lock()
     let svc_c = Arc::clone(&svc);
     station_handles.push(tokio::spawn(async move {
                            svc_c.start_craft(StartCraftCommand { producer_id: producer,
-                                                                 blueprint_id: bp_with_station.id,
+                                                                 blueprint_id:
+                                                                   bp_with_station.id,
                                                                  batch_count: 1,
-                                                                 station_instance_id: Some(lathe.id),
-                                                                 producer_royalty_wallet_id: None })
+                                                                 station_instance_id:
+                                                                   Some(lathe.id),
+                                                                 producer_royalty_wallet_id:
+                                                                   None })
                                 .await
                          }));
   }
@@ -1650,7 +1684,8 @@ async fn concurrent_overlapping_crafts_no_deadlock_and_station_exclusive_lock()
       st_ok += 1;
     }
   }
-  assert_eq!(st_ok, 1, "only one concurrent craft job may lock a crafting station");
+  assert_eq!(st_ok, 1,
+             "only one concurrent craft job may lock a crafting station");
 
   // B. 10 параллельных крафтов с противоположным порядком ингредиентов (Iron+Coal vs Coal+Iron)
   // Осталось 12 кг железа и 12 кг угля -> ровно 6 успехов, 0 deadlock
@@ -1676,7 +1711,8 @@ async fn concurrent_overlapping_crafts_no_deadlock_and_station_exclusive_lock()
       alloy_ok += 1;
     }
   }
-  assert_eq!(alloy_ok, 6, "expected exactly 6 alloy crafts from 12 kg iron and 12 kg coal");
+  assert_eq!(alloy_ok, 6,
+             "expected exactly 6 alloy crafts from 12 kg iron and 12 kg coal");
 
   let mut tx = uow.begin().await.unwrap();
   assert_eq!(tx.get_inventory_item(producer, iron_bp.id)
@@ -1749,9 +1785,11 @@ async fn concurrent_currency_mints_serialize_and_commodity_backed_reserve_roundt
   {
     let mut tx = uow.begin().await.unwrap();
     let loaded = tx.get_currency(&gld).await.unwrap().unwrap();
-    assert_eq!(loaded.reserve_vault.balance_of(&AssetId::Currency(CurrencyCode::leuro())),
+    assert_eq!(loaded.reserve_vault
+                     .balance_of(&AssetId::Currency(CurrencyCode::leuro())),
                dec("500"));
-    assert_eq!(loaded.reserve_vault.balance_of(&AssetId::Blueprint(gold_bp.id)),
+    assert_eq!(loaded.reserve_vault
+                     .balance_of(&AssetId::Blueprint(gold_bp.id)),
                dec("50"));
     assert!(matches!(loaded.regime, MonetaryRegime::CommodityBacked { .. }));
   }
@@ -1770,7 +1808,8 @@ async fn concurrent_currency_mints_serialize_and_commodity_backed_reserve_roundt
                         ex_c.mint_currency(MintCurrencyCommand { actor_id: state,
                                                                  currency_code: mem_c,
                                                                  amount: dec("100"),
-                                                                 target_wallet_id: state_mem_w.id,
+                                                                 target_wallet_id:
+                                                                   state_mem_w.id,
                                                                  reserve_prices_in_mlc:
                                                                    BTreeMap::new(),
                                                                  turnover_mlc_12d: Decimal::ZERO,
@@ -1799,7 +1838,9 @@ async fn concurrent_currency_mints_serialize_and_commodity_backed_reserve_roundt
   }
   for h in tr_handles
   {
-    h.await.expect("transfer panicked").expect("transfer failed");
+    h.await
+     .expect("transfer panicked")
+     .expect("transfer failed");
   }
 
   let mut tx = uow.begin().await.unwrap();
@@ -1827,10 +1868,10 @@ async fn concurrent_currency_mints_serialize_and_commodity_backed_reserve_roundt
                .amount,
              dec("60"));
 
-  let hist_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM currency_rate_history")
-    .fetch_one(&pool)
-    .await
-    .unwrap();
+  let hist_cnt: i64 =
+    sqlx::query_scalar("SELECT COUNT(*) FROM currency_rate_history").fetch_one(&pool)
+                                                                    .await
+                                                                    .unwrap();
   assert_eq!(hist_cnt, 6);
 }
 
@@ -1843,15 +1884,15 @@ async fn outbox_reclaim_stale_leases_recovers_crashed_worker_event()
   let outbox = PgOutboxQueue::new(pool.clone());
 
   // 1. Записываем событие в outbox_events
-  let ev = OutboxEvent::new(OutboxEventKind::TransferCompleted { tx_id:
-                                                                   membank_domain::entity::economic::ledger::LedgerTransactionId(Uuid::now_v7()),
-                                                                 sender_wallet_id:
-                                                                   membank_domain::entity::economic::wallet::WalletId(Uuid::now_v7()),
-                                                                 receiver_wallet_id:
-                                                                   membank_domain::entity::economic::wallet::WalletId(Uuid::now_v7()),
-                                                                 amount: Money::new(dec("10"),
-                                                                                    CurrencyCode::leuro()) },
-                            None);
+  let ev = OutboxEvent::new(
+    OutboxEventKind::TransferCompleted {
+      tx_id: membank_domain::entity::economic::ledger::LedgerTransactionId(Uuid::now_v7()),
+      sender_wallet_id: membank_domain::entity::economic::wallet::WalletId(Uuid::now_v7()),
+      receiver_wallet_id: membank_domain::entity::economic::wallet::WalletId(Uuid::now_v7()),
+      amount: Money::new(dec("10"), CurrencyCode::leuro()),
+    },
+    None,
+  );
   {
     let mut tx = uow.begin().await.unwrap();
     tx.append_outbox_event(&ev).await.unwrap();
@@ -1865,11 +1906,13 @@ async fn outbox_reclaim_stale_leases_recovers_crashed_worker_event()
   assert_eq!(claimed.len(), 1);
   assert_eq!(claimed[0].attempts, 1);
 
-  sqlx::query("UPDATE outbox_events SET lease_expires_at = now() - interval '10 seconds' WHERE id = $1")
-    .bind(claimed[0].id.0)
-    .execute(&pool)
-    .await
-    .unwrap();
+  sqlx::query(
+    "UPDATE outbox_events SET lease_expires_at = now() - interval '10 seconds' WHERE id = $1",
+  )
+  .bind(claimed[0].id.0)
+  .execute(&pool)
+  .await
+  .unwrap();
 
   // Пока lease не возвращён, обычный claim не подбирает processing-строку
   assert!(outbox.claim_pending_batch("worker-2", 10, 60)

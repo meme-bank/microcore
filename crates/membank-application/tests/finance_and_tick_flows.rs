@@ -119,20 +119,19 @@ fn bank_deposit_reserves_monthly_interest_and_insolvency_without_printing_money(
 
   // Открытие вклада 1000 MLC под 12% годовых (= 10 MLC/игровой месяц):
   // 200 MLC идут в обязательный резерв, 800 MLC на операционный счёт банка
-  let deposit = block_on(fin.open_deposit(OpenDepositCommand { bank_id,
-                                                               depositor_id: depositor,
-                                                               depositor_wallet_id: depositor_w.id,
-                                                               bank_operational_wallet_id:
-                                                                 bank_op_w.id,
-                                                               bank_reserve_wallet_id: bank_res_w.id,
-                                                               principal: Money::new(dec("1000"),
-                                                                                     mlc),
-                                                               principal_value_in_mlc: dec("1000"),
-                                                               apr: AnnualPercentageRate::from_percent(dec("12"))
-                                                                 .unwrap(),
-                                                               kind: DepositKind::Demand,
-                                                               capitalize_interest: false }))
-    .unwrap();
+  let deposit = block_on(fin.open_deposit(OpenDepositCommand {
+    bank_id,
+    depositor_id: depositor,
+    depositor_wallet_id: depositor_w.id,
+    bank_operational_wallet_id: bank_op_w.id,
+    bank_reserve_wallet_id: bank_res_w.id,
+    principal: Money::new(dec("1000"), mlc),
+    principal_value_in_mlc: dec("1000"),
+    apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
+    kind: DepositKind::Demand,
+    capitalize_interest: false,
+  }))
+  .unwrap();
 
   uow.with_store(|s| {
        assert_eq!(s.wallets[&bank_res_w.id].available.amount, dec("200"));
@@ -216,18 +215,19 @@ fn secured_loan_liquidation_and_dividends_with_tax_work_atomically()
 
   // 1. Выдача залогового кредита (залог 1500 MLC, кредит 1000 MLC, порог LTV 85%)
   let loan = block_on(fin.issue_secured_loan(IssueSecuredLoanCommand {
-                           lender_id: lender,
-                           borrower_id: borrower,
-                           lender_wallet_id: lender_w.id,
-                           borrower_wallet_id: borrower_w.id,
-                           collateral_wallet_id: borrower_w.id,
-                           principal: Money::new(dec("1000"), mlc.clone()),
-                           collateral_amount: Money::new(dec("1500"), mlc.clone()),
-                           apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
-                           term_game_months: 12,
-                           max_missed_payments: 3,
-                           liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
-                         })).unwrap();
+    lender_id: lender,
+    borrower_id: borrower,
+    lender_wallet_id: lender_w.id,
+    borrower_wallet_id: borrower_w.id,
+    collateral_wallet_id: borrower_w.id,
+    principal: Money::new(dec("1000"), mlc.clone()),
+    collateral_amount: Money::new(dec("1500"), mlc.clone()),
+    apr: AnnualPercentageRate::from_percent(dec("12")).unwrap(),
+    term_game_months: 12,
+    max_missed_payments: 3,
+    liquidation_ltv_bps: BasisPoints::new(8500).unwrap(),
+  }))
+  .unwrap();
 
   // Падение оценки залога до 1100 MLC -> LTV = 90.9% >= 85% -> автоликвидация
   block_on(fin.liquidate_secured_loan(LiquidateLoanCommand { loan_id: loan.id,
@@ -251,14 +251,15 @@ fn secured_loan_liquidation_and_dividends_with_tax_work_atomically()
   sh_wallets.insert(borrower, borrower_w.id);
 
   let div = block_on(fin.distribute_dividends(DistributeDividendsCommand {
-                          security_id: share.id,
-                          actor_id: corp,
-                          company_wallet_id: corp_w.id,
-                          dividend_per_share: Money::new(dec("1.5"), mlc),
-                          shareholder_wallets: sh_wallets,
-                          tax_jurisdiction_id: Some(state),
-                          treasury_wallet_id: Some(treasury_w.id),
-                        })).unwrap();
+    security_id: share.id,
+    actor_id: corp,
+    company_wallet_id: corp_w.id,
+    dividend_per_share: Money::new(dec("1.5"), mlc),
+    shareholder_wallets: sh_wallets,
+    tax_jurisdiction_id: Some(state),
+    treasury_wallet_id: Some(treasury_w.id),
+  }))
+  .unwrap();
 
   assert_eq!(div.total_gross.amount, dec("1500.0"));
   assert_eq!(div.total_tax.amount, dec("150.0"));
