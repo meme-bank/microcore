@@ -45,6 +45,7 @@ use membank_domain::{
         BlueprintRegulation,
         Copyright,
         CraftStation,
+        RoyaltyTerms,
       },
       inventory_item::InventoryItem,
     },
@@ -163,7 +164,9 @@ fn exchangeable_assets_validate_lots_and_fungibility()
                                      PhotoId(Uuid::now_v7()),
                                      QuantityType::Pieces(1));
   assert!(lathe.is_fungible());
-  lathe.station_properties = Some(CraftStation { max_health: 100 });
+  lathe.station_properties = Some(CraftStation { max_health: 100,
+                                                 repair_recipe: vec![],
+                                                 max_health_decay_on_repair: 0 });
   assert!(!lathe.is_fungible());
 
   let security_lot = AssetLot::security(SecurityId(Uuid::now_v7()), 50).unwrap();
@@ -467,6 +470,7 @@ fn currency_mint_validation_inventory_holds_and_copyright_expiry()
                                   QuantityType::Pieces(1));
   bp.regulation = BlueprintRegulation::Copyrighted(Copyright { owner_id: owner,
                                                                authorized_accounts: vec![],
+                                                               royalty: RoyaltyTerms::default(),
                                                                registered_at: now - Duration::days(40),
                                                                expires_at: Some(now - Duration::days(1)) });
   assert!(bp.is_usable_by(other, now));
