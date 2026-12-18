@@ -39,8 +39,8 @@ flowchart TD
 - **`membank-application`** — сценарии (use-cases), оркестрация транзакций (`UnitOfWork`), доменные события и кэширование (`moka`). Не зависит от SQL и HTTP — легко тестируется in-memory.
 - **`membank-data`** — реализации репозиториев поверх PostgreSQL (`sqlx`), SQL-миграции, полнотекстовый `search_index` и таблицы временных рядов.
 - **`membank-datatransferobjects`** — контракты внешнего REST API и схемы OpenAPI (`utoipa`).
-- **`membank-api`** — HTTP/WS сервер на `axum`: единый вход для GraphQL и REST поверх сервисов `membank-application`.
-- **`membank-worker`** — фоновый процесс (или отдельная `tokio`-задача с advisory lock): ежедневные игровые тики, завершение крафта, ликвидации залогов и отправка вебхуков из `Outbox`.
+- **`membank-api`** — stateless HTTP/WS сервер на `axum`: единый вход для GraphQL и REST поверх сервисов `membank-application` (отдельный контейнер `membank-api`).
+- **`membank-worker`** — отдельный фоновый контейнер (Podman Quadlets / Docker) с единым бинарником на `tokio` + `sqlx`: `Outbox`/HMAC-вебхуки (мгновенное пробуждение по Postgres `LISTEN/NOTIFY`), завершение `CraftJob`, ликвидации залогов, обработка `Photo` и суточные тики `00:00 UTC` (с защитой advisory lock).
 
 > Общие версии зависимостей (`serde`, `uuid`, `chrono`, `rust_decimal`, `thiserror`, `tokio`, `sqlx`) выносятся в `[workspace.dependencies]` корневого `Cargo.toml`.
 
