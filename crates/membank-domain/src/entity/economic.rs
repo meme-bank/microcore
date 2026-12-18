@@ -4,5 +4,7 @@ pub mod currency_rate_history_item;
 pub mod hold;
 pub mod ledger;
 pub mod payment_intent;
+pub mod tax;
 pub mod transfer_note;
+pub mod union;
 pub mod wallet;

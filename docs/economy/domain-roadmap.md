@@ -55,7 +55,7 @@ crates/membank-domain/src/
 │   │   ├── ledger.rs         # LedgerTransaction + LedgerEntry (двойная запись)
 │   │   ├── transfer_note.rs  # Проекция денежных переводов / чеков
 │   │   ├── tax.rs            # TaxPolicy, TaxRule, TaxJurisdiction
-│   │   └── union.rs          # Union, UnionMember, UnionTreaties, UnionCharter, ExitProtocol
+│   │   └── union.rs          # UnionEconomicProfile, UnionTreaties (членство/голосования на Auth-сервере)
 │   ├── exchange/
 │   │   ├── direct_swap.rs    # DirectSwap (P2P бартер корзин AssetLot)
 │   │   ├── listing.rs        # Listing (витрины) и Auction (аукционы)
@@ -89,8 +89,8 @@ crates/membank-domain/src/
 
 - **Этап 1 — Фундамент и исправление текущего домена**
   - `AccountId`, `AssetId`/`AssetLot`/`Exchangeable`, фикс `Money`/`QuantityType`/`Wallet` (с `available` + `held` + `allow_delegated_debit`), `Hold`, `SpendingAllowance`, `PaymentIntent`, `LedgerTransaction`.
-- **Этап 2 — Монетарный слой, налоги и объединения**
-  - Обновление `Currency` (`MonetaryRegime`, `ReserveVault`, формула гибридного курса + защита `mint`/`burn`), `TaxPolicy`, `Union` (`UnionTreaties`, `UnionCharter`).
+- **Этап 2 — Монетарный слой, налоги и экономический профиль объединений**
+  - Обновление `Currency` (`MonetaryRegime`, `ReserveVault`, формула гибридного курса + защита `mint`/`burn`), `TaxPolicy`, `UnionEconomicProfile` (`UnionTreaties`, клиринг выхода).
 - **Этап 3 — Ядро обмена (`entity/exchange`)**
   - `DirectSwap`, `Listing`/`Auction`, `OrderBook`, `LiquidityPool` (AMM) с тестами сохранения стоимости и округления `Decimal`.
 - **Этап 4 — Реальный сектор (`entity/trading`)**
