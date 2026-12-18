@@ -383,6 +383,13 @@ impl<U, C> FinanceService<U, C>
                      .await?
                      .ok_or(AppError::NotFound("loan"))?;
 
+    // Строгая глобальная иерархия блокировок: loans -> holds -> wallets (id ASC)
+    let mut collateral_hold = match &loan.security
+    {
+      LoanSecurityKind::Secured(collateral) => tx.get_hold(collateral.hold_id).await?,
+      LoanSecurityKind::Unsecured { .. } => None,
+    };
+
     let mut wallet_ids = vec![payer_wallet_id, lender_wallet_id];
     if let Some(col_wid) = collateral_wallet_id
     {
@@ -422,8 +429,7 @@ impl<U, C> FinanceService<U, C>
     if matches!(loan.status,
                 membank_domain::entity::finance::loan::LoanStatus::Repaid { .. })
     {
-      if let LoanSecurityKind::Secured(ref collateral) = loan.security
-         && let Some(mut hold) = tx.get_hold(collateral.hold_id).await?
+      if let Some(ref mut hold) = collateral_hold
       {
         let col_money = extract_currency_money(&hold.lot)?;
         hold.release(now)?;
@@ -435,7 +441,7 @@ impl<U, C> FinanceService<U, C>
         {
           payer_w.release_hold(&col_money)?;
         }
-        tx.save_hold(&hold).await?;
+        tx.save_hold(hold).await?;
       }
 
       let mut score = tx.get_credit_score(loan.borrower_id)

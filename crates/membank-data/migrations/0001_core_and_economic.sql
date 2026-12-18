@@ -27,7 +27,7 @@ CREATE TABLE currencies (
     issuer_id                 BIGINT NOT NULL,
     name                      TEXT NOT NULL,
     regime_json               JSONB NOT NULL,
-    reserve_vault_json        JSONB NOT NULL DEFAULT '{"holdings":{}}'::jsonb,
+    reserve_vault_json        JSONB NOT NULL DEFAULT '{"holdings":[]}'::jsonb,
     exchange_rate_to_leuro    NUMERIC(28, 8) NOT NULL CHECK (exchange_rate_to_leuro > 0),
     fundamental_rate_to_leuro NUMERIC(28, 8) CHECK (fundamental_rate_to_leuro IS NULL OR fundamental_rate_to_leuro >= 0),
     total_supply              NUMERIC(28, 8) NOT NULL DEFAULT 0 CHECK (total_supply >= 0),

@@ -31,3 +31,16 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), AppError>
           .await
           .map_err(|e| AppError::Repository(format!("migration failed: {e}")))
 }
+
+#[cfg(test)]
+mod tests
+{
+  use super::*;
+
+  #[test]
+  fn migrator_embeds_all_four_schema_migrations_in_order()
+  {
+    let versions: Vec<i64> = MIGRATOR.iter().map(|m| m.version).collect();
+    assert_eq!(versions, vec![1, 2, 3, 4]);
+  }
+}

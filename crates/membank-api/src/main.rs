@@ -1,80 +1,16 @@
-mod auth;
-mod config;
-mod error;
-mod graphql;
-mod rest;
-
 use std::time::Duration;
 
-use async_graphql::http::GraphiQLSource;
-use async_graphql_axum::{
-  GraphQLRequest,
-  GraphQLResponse,
+use membank_api::{
+  build_app,
+  config::ApiConfig,
 };
-use axum::{
-  Router,
-  extract::State,
-  http::HeaderMap,
-  response::{
-    Html,
-    IntoResponse,
-  },
-  routing::get,
-};
-use membank_data::{
-  PgSearchRepository,
-  PgUnitOfWork,
-  run_migrations,
-};
+use membank_data::run_migrations;
 use sqlx::postgres::PgPoolOptions;
-use tower_http::{
-  cors::CorsLayer,
-  timeout::TimeoutLayer,
-  trace::TraceLayer,
-};
 use tracing_subscriber::{
   EnvFilter,
   layer::SubscriberExt,
   util::SubscriberInitExt,
 };
-
-use crate::{
-  auth::extract_user,
-  config::ApiConfig,
-  graphql::{
-    AppSchema,
-    GraphqlDeps,
-    build_schema,
-  },
-  rest::rest_router,
-};
-
-#[derive(Clone)]
-pub struct AppState
-{
-  pub uow: PgUnitOfWork,
-  pub search: PgSearchRepository,
-  pub schema: AppSchema,
-  pub allow_dev_auth: bool,
-}
-
-async fn graphql_handler(State(state): State<AppState>,
-                         headers: HeaderMap,
-                         req: GraphQLRequest)
-                         -> GraphQLResponse
-{
-  let mut inner = req.into_inner();
-  if let Ok(user) = extract_user(&headers, state.allow_dev_auth)
-  {
-    inner = inner.data(user);
-  }
-  state.schema.execute(inner).await.into()
-}
-
-async fn graphiql_handler() -> impl IntoResponse
-{
-  Html(GraphiQLSource::build().endpoint("/graphql").finish())
-}
 
 async fn shutdown_signal()
 {
@@ -132,33 +68,7 @@ async fn main()
     tracing::info!("PostgreSQL migrations applied");
   }
 
-  let uow = PgUnitOfWork::new(pool.clone());
-  let search = PgSearchRepository::new(pool);
-  let schema = build_schema(GraphqlDeps { uow: uow.clone(),
-                                          search: search.clone() });
-
-  let state = AppState { uow,
-                         search,
-                         schema,
-                         allow_dev_auth: cfg.allow_dev_auth };
-
-  let graphql_route = if cfg.enable_graphiql
-  {
-    get(graphiql_handler).post(graphql_handler)
-  }
-  else
-  {
-    axum::routing::post(graphql_handler)
-  };
-
-  let app =
-    Router::new().route("/graphql", graphql_route)
-                 .merge(rest_router())
-                 .layer(TraceLayer::new_for_http())
-                 .layer(TimeoutLayer::with_status_code(axum::http::StatusCode::REQUEST_TIMEOUT,
-                                                       Duration::from_secs(15)))
-                 .layer(CorsLayer::permissive())
-                 .with_state(state);
+  let app = build_app(pool, cfg.allow_dev_auth, cfg.enable_graphiql);
 
   let listener =
     tokio::net::TcpListener::bind(&cfg.bind_addr).await

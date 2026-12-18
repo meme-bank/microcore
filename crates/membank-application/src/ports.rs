@@ -162,9 +162,15 @@ pub trait TransactionContext: Send
 
   // --- Валюты и история курсов ---
 
+  /// Чтение валюты без блокировки строки (для расчёта курса при переводах без сериализации).
   fn get_currency(&mut self,
                   code: &CurrencyCode)
                   -> impl Future<Output = Result<Option<Currency>, AppError>> + Send;
+
+  /// Чтение валюты с пессимистической блокировкой (`FOR UPDATE`) для `mint`/`burn`/изменения резервов.
+  fn get_currency_for_update(&mut self,
+                             code: &CurrencyCode)
+                             -> impl Future<Output = Result<Option<Currency>, AppError>> + Send;
 
   fn save_currency(&mut self,
                    currency: &Currency)
@@ -229,6 +235,10 @@ pub trait TransactionContext: Send
                     jurisdiction_id: AccountId)
                     -> impl Future<Output = Result<Option<TaxPolicy>, AppError>> + Send;
 
+  fn save_tax_policy(&mut self,
+                     policy: &TaxPolicy)
+                     -> impl Future<Output = Result<(), AppError>> + Send;
+
   // --- Обмен: AMM, стакан, витрины, свечи ---
 
   fn get_liquidity_pool(&mut self,
@@ -264,6 +274,10 @@ pub trait TransactionContext: Send
   fn get_blueprint(&mut self,
                    id: BlueprintId)
                    -> impl Future<Output = Result<Option<BlueprintItem>, AppError>> + Send;
+
+  fn save_blueprint(&mut self,
+                    blueprint: &BlueprintItem)
+                    -> impl Future<Output = Result<(), AppError>> + Send;
 
   fn get_inventory_item(&mut self,
                         owner_id: AccountId,

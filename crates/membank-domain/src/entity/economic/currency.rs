@@ -89,11 +89,51 @@ pub enum MonetaryRegime
   },
 }
 
+mod holdings_as_vec
+{
+  use std::collections::BTreeMap;
+
+  use rust_decimal::Decimal;
+  use serde::{
+    Deserialize,
+    Deserializer,
+    Serialize,
+    Serializer,
+  };
+
+  use crate::value::asset::AssetId;
+
+  #[derive(Serialize, Deserialize)]
+  struct HoldingEntry
+  {
+    asset: AssetId,
+    amount: Decimal,
+  }
+
+  pub fn serialize<S>(map: &BTreeMap<AssetId, Decimal>, serializer: S) -> Result<S::Ok, S::Error>
+    where S: Serializer
+  {
+    let entries: Vec<HoldingEntry> = map.iter()
+                                        .map(|(asset, amount)| HoldingEntry { asset: asset.clone(),
+                                                                              amount: *amount })
+                                        .collect();
+    entries.serialize(serializer)
+  }
+
+  pub fn deserialize<'de, D>(deserializer: D) -> Result<BTreeMap<AssetId, Decimal>, D::Error>
+    where D: Deserializer<'de>
+  {
+    let entries = Vec::<HoldingEntry>::deserialize(deserializer)?;
+    Ok(entries.into_iter().map(|e| (e.asset, e.amount)).collect())
+  }
+}
+
 /// Резервное хранилище обеспечения валюты (`ReserveVault`).
 /// Поддерживает хранение Левро (`MLC`), других ликвидных валют и `Fungible` товарных активов (золотой стандарт).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReserveVault
 {
+  #[serde(with = "holdings_as_vec")]
   pub holdings: BTreeMap<AssetId, Decimal>,
 }
 

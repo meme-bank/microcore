@@ -270,6 +270,14 @@ impl TransactionContext for InMemoryTx
     async move { Ok(res) }
   }
 
+  fn get_currency_for_update(&mut self,
+                             code: &CurrencyCode)
+                             -> impl Future<Output = Result<Option<Currency>, AppError>> + Send
+  {
+    let res = self.working.currencies.get(code).cloned();
+    async move { Ok(res) }
+  }
+
   fn save_currency(&mut self,
                    currency: &Currency)
                    -> impl Future<Output = Result<(), AppError>> + Send
@@ -398,6 +406,16 @@ impl TransactionContext for InMemoryTx
     async move { Ok(res) }
   }
 
+  fn save_tax_policy(&mut self,
+                     policy: &TaxPolicy)
+                     -> impl Future<Output = Result<(), AppError>> + Send
+  {
+    self.working
+        .tax_policies
+        .insert(policy.jurisdiction_id, policy.clone());
+    async move { Ok(()) }
+  }
+
   fn get_liquidity_pool(&mut self,
                         id: PoolId)
                         -> impl Future<Output = Result<Option<LiquidityPool>, AppError>> + Send
@@ -480,6 +498,16 @@ impl TransactionContext for InMemoryTx
   {
     let res = self.working.blueprints.get(&id).cloned();
     async move { Ok(res) }
+  }
+
+  fn save_blueprint(&mut self,
+                    blueprint: &BlueprintItem)
+                    -> impl Future<Output = Result<(), AppError>> + Send
+  {
+    self.working
+        .blueprints
+        .insert(blueprint.id, blueprint.clone());
+    async move { Ok(()) }
   }
 
   fn get_inventory_item(&mut self,

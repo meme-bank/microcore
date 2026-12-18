@@ -239,6 +239,67 @@ pub struct PgTx<'a>
   tx: Transaction<'a, Postgres>,
 }
 
+impl<'a> PgTx<'a>
+{
+  /// Доступ к нижележащему `&mut PgConnection` внутри текущей транзакции (например, для
+  /// транзакционного обновления `search_index` вместе с доменной сущностью).
+  pub fn conn(&mut self) -> &mut sqlx::PgConnection { &mut self.tx }
+
+  async fn fetch_currency(&mut self,
+                          code: &CurrencyCode,
+                          for_update: bool)
+                          -> Result<Option<Currency>, AppError>
+  {
+    let sql = if for_update
+    {
+      "SELECT code, issuer_id, name, regime_json, reserve_vault_json, exchange_rate_to_leuro, \
+       fundamental_rate_to_leuro, total_supply, monochrome_icon_id, legal_tender_ids, \
+       created_at, last_rate_update \
+       FROM currencies WHERE code = $1 FOR UPDATE"
+    }
+    else
+    {
+      "SELECT code, issuer_id, name, regime_json, reserve_vault_json, exchange_rate_to_leuro, \
+       fundamental_rate_to_leuro, total_supply, monochrome_icon_id, legal_tender_ids, \
+       created_at, last_rate_update \
+       FROM currencies WHERE code = $1"
+    };
+
+    let row = sqlx::query(sql).bind(code.as_str())
+                              .fetch_optional(&mut *self.tx)
+                              .await
+                              .map_err(db_err)?;
+
+    let Some(row) = row
+    else
+    {
+      return Ok(None);
+    };
+
+    let code_raw: String = row.try_get("code").map_err(db_err)?;
+    let parsed_code =
+      CurrencyCode::try_from(code_raw.trim()).map_err(|e| AppError::Repository(e.to_string()))?;
+    let regime: Json<MonetaryRegime> = row.try_get("regime_json").map_err(db_err)?;
+    let reserve_vault: Json<ReserveVault> = row.try_get("reserve_vault_json").map_err(db_err)?;
+    let legal_tender_raw: Vec<i64> = row.try_get("legal_tender_ids").map_err(db_err)?;
+
+    Ok(Some(Currency { code: parsed_code,
+                       issuer_id: AccountId(row.try_get("issuer_id").map_err(db_err)?),
+                       name: row.try_get("name").map_err(db_err)?,
+                       regime: regime.0,
+                       reserve_vault: reserve_vault.0,
+                       exchange_rate_to_leuro: row.try_get("exchange_rate_to_leuro")
+                                                  .map_err(db_err)?,
+                       fundamental_rate_to_leuro: row.try_get("fundamental_rate_to_leuro")
+                                                     .map_err(db_err)?,
+                       total_supply: row.try_get("total_supply").map_err(db_err)?,
+                       monochrome_icon_id: row.try_get("monochrome_icon_id").map_err(db_err)?,
+                       created_at: row.try_get("created_at").map_err(db_err)?,
+                       last_rate_update: row.try_get("last_rate_update").map_err(db_err)?,
+                       legal_tender_ids: legal_tender_raw.into_iter().map(AccountId).collect() }))
+  }
+}
+
 impl UnitOfWork for PgUnitOfWork
 {
   type Tx<'a> = PgTx<'a>;
@@ -318,44 +379,14 @@ impl<'a> TransactionContext for PgTx<'a>
 
   async fn get_currency(&mut self, code: &CurrencyCode) -> Result<Option<Currency>, AppError>
   {
-    let row = sqlx::query(
-      "SELECT code, issuer_id, name, regime_json, reserve_vault_json, exchange_rate_to_leuro, \
-       fundamental_rate_to_leuro, total_supply, monochrome_icon_id, legal_tender_ids, \
-       created_at, last_rate_update \
-       FROM currencies WHERE code = $1",
-    )
-    .bind(code.as_str())
-    .fetch_optional(&mut *self.tx)
-    .await
-    .map_err(db_err)?;
+    self.fetch_currency(code, false).await
+  }
 
-    let Some(row) = row
-    else
-    {
-      return Ok(None);
-    };
-
-    let code_raw: String = row.try_get("code").map_err(db_err)?;
-    let parsed_code =
-      CurrencyCode::try_from(code_raw.trim()).map_err(|e| AppError::Repository(e.to_string()))?;
-    let regime: Json<MonetaryRegime> = row.try_get("regime_json").map_err(db_err)?;
-    let reserve_vault: Json<ReserveVault> = row.try_get("reserve_vault_json").map_err(db_err)?;
-    let legal_tender_raw: Vec<i64> = row.try_get("legal_tender_ids").map_err(db_err)?;
-
-    Ok(Some(Currency { code: parsed_code,
-                       issuer_id: AccountId(row.try_get("issuer_id").map_err(db_err)?),
-                       name: row.try_get("name").map_err(db_err)?,
-                       regime: regime.0,
-                       reserve_vault: reserve_vault.0,
-                       exchange_rate_to_leuro: row.try_get("exchange_rate_to_leuro")
-                                                  .map_err(db_err)?,
-                       fundamental_rate_to_leuro: row.try_get("fundamental_rate_to_leuro")
-                                                     .map_err(db_err)?,
-                       total_supply: row.try_get("total_supply").map_err(db_err)?,
-                       monochrome_icon_id: row.try_get("monochrome_icon_id").map_err(db_err)?,
-                       created_at: row.try_get("created_at").map_err(db_err)?,
-                       last_rate_update: row.try_get("last_rate_update").map_err(db_err)?,
-                       legal_tender_ids: legal_tender_raw.into_iter().map(AccountId).collect() }))
+  async fn get_currency_for_update(&mut self,
+                                   code: &CurrencyCode)
+                                   -> Result<Option<Currency>, AppError>
+  {
+    self.fetch_currency(code, true).await
   }
 
   async fn save_currency(&mut self, currency: &Currency) -> Result<(), AppError>
@@ -773,6 +804,31 @@ impl<'a> TransactionContext for PgTx<'a>
                                                 .map_err(db_err)? }))
   }
 
+  async fn save_tax_policy(&mut self, policy: &TaxPolicy) -> Result<(), AppError>
+  {
+    sqlx::query(
+      "INSERT INTO tax_policies (jurisdiction_id, treasury_account_id, active_rates_json, \
+       pending_change_json, max_allowed_tax_bps, notice_period_hours) \
+       VALUES ($1, $2, $3, $4, $5, $6) \
+       ON CONFLICT (jurisdiction_id) DO UPDATE SET \
+         treasury_account_id = EXCLUDED.treasury_account_id, \
+         active_rates_json = EXCLUDED.active_rates_json, \
+         pending_change_json = EXCLUDED.pending_change_json, \
+         max_allowed_tax_bps = EXCLUDED.max_allowed_tax_bps, \
+         notice_period_hours = EXCLUDED.notice_period_hours",
+    )
+    .bind(policy.jurisdiction_id.0)
+    .bind(policy.treasury_account_id.0)
+    .bind(Json(&policy.active_rates))
+    .bind(policy.pending_change.as_ref().map(Json))
+    .bind(policy.max_allowed_tax_bps.value() as i32)
+    .bind(policy.notice_period_hours)
+    .execute(&mut *self.tx)
+    .await
+    .map_err(db_err)?;
+    Ok(())
+  }
+
   async fn get_liquidity_pool(&mut self, id: PoolId) -> Result<Option<LiquidityPool>, AppError>
   {
     let row = sqlx::query("SELECT state_json FROM liquidity_pools WHERE id = $1 FOR UPDATE")
@@ -944,6 +1000,27 @@ impl<'a> TransactionContext for PgTx<'a>
       }
       None => Ok(None),
     }
+  }
+
+  async fn save_blueprint(&mut self, blueprint: &BlueprintItem) -> Result<(), AppError>
+  {
+    sqlx::query(
+      "INSERT INTO blueprints (id, name, rarity, state_json, created_at) \
+       VALUES ($1, $2, $3, $4, $5) \
+       ON CONFLICT (id) DO UPDATE SET \
+         name = EXCLUDED.name, \
+         rarity = EXCLUDED.rarity, \
+         state_json = EXCLUDED.state_json",
+    )
+    .bind(blueprint.id.0)
+    .bind(&blueprint.name)
+    .bind(blueprint.rarity as i16)
+    .bind(Json(blueprint))
+    .bind(blueprint.created_at)
+    .execute(&mut *self.tx)
+    .await
+    .map_err(db_err)?;
+    Ok(())
   }
 
   async fn get_inventory_item(&mut self,

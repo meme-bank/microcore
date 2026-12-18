@@ -143,9 +143,13 @@ impl<U, C> CraftingService<U, C>
                               station_hold_id,
                               now)?;
 
-    // 3. Списываем все ингредиенты рецепта (`amount * batch_count`)
+    // 3. Списываем все ингредиенты рецепта (`amount * batch_count`) в детерминированном порядке
+    //    `blueprint_id ASC` для исключения deadlock при параллельных крафтах с пересекающимися рецептами
+    let mut sorted_ingredients = craft_info.recipe.clone();
+    sorted_ingredients.sort_by_key(|i| i.blueprint_id);
+
     let mut ledger_entries = Vec::new();
-    for ingredient in &craft_info.recipe
+    for ingredient in &sorted_ingredients
     {
       let required = scale_quantity(ingredient.amount, cmd.batch_count)?;
       let mut inv = tx.get_inventory_item(cmd.producer_id, ingredient.blueprint_id)
@@ -175,13 +179,13 @@ impl<U, C> CraftingService<U, C>
       tx.save_wallet(&wallet).await?;
     }
 
-    if let Some(st) = &station_opt
-    {
-      tx.save_item_instance(st).await?;
-    }
     if let Some(hold) = &station_hold
     {
       tx.save_hold(hold).await?;
+    }
+    if let Some(st) = &station_opt
+    {
+      tx.save_item_instance(st).await?;
     }
     if !ledger_entries.is_empty()
     {

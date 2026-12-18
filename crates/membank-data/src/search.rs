@@ -49,6 +49,15 @@ impl PgSearchRepository
 
   pub async fn upsert_document(&self, doc: &SearchDocument) -> Result<(), AppError>
   {
+    let mut conn = self.pool.acquire().await.map_err(db_err)?;
+    Self::upsert_in_tx(&mut conn, doc).await
+  }
+
+  /// Обновить документ в `search_index` внутри уже открытой транзакции `PgTx::conn()`.
+  pub async fn upsert_in_tx(conn: &mut sqlx::PgConnection,
+                            doc: &SearchDocument)
+                            -> Result<(), AppError>
+  {
     sqlx::query(
       "INSERT INTO search_index (entity_type, entity_id, title, subtitle, body, icon_id, popularity, updated_at) \
        VALUES ($1, $2, $3, $4, $5, $6, $7, now()) \
@@ -67,7 +76,7 @@ impl PgSearchRepository
     .bind(&doc.body)
     .bind(doc.icon_id)
     .bind(doc.popularity)
-    .execute(&self.pool)
+    .execute(conn)
     .await
     .map_err(db_err)?;
     Ok(())
@@ -75,10 +84,20 @@ impl PgSearchRepository
 
   pub async fn delete_document(&self, entity_type: &str, entity_id: &str) -> Result<(), AppError>
   {
+    let mut conn = self.pool.acquire().await.map_err(db_err)?;
+    Self::delete_in_tx(&mut conn, entity_type, entity_id).await
+  }
+
+  /// Удалить документ из `search_index` внутри уже открытой транзакции `PgTx::conn()`.
+  pub async fn delete_in_tx(conn: &mut sqlx::PgConnection,
+                            entity_type: &str,
+                            entity_id: &str)
+                            -> Result<(), AppError>
+  {
     sqlx::query("DELETE FROM search_index WHERE entity_type = $1 AND entity_id = $2")
       .bind(entity_type)
       .bind(entity_id)
-      .execute(&self.pool)
+      .execute(conn)
       .await
       .map_err(db_err)?;
     Ok(())

@@ -1372,6 +1372,7 @@ dependencies = [
  "membank-data",
  "membank-datatransferobjects",
  "membank-domain",
+ "reqwest",
  "rust_decimal",
  "serde",
  "serde_json",
@@ -1408,6 +1409,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "tokio",
  "uuid",
 ]
 

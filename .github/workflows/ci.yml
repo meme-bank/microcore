@@ -69,11 +69,12 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
 
-      - name: Apply PostgreSQL migrations & run ledger audit
+      - name: Apply PostgreSQL migrations, run integration tests & audit ledger
         env:
           DATABASE_URL: postgres://membank:membank_ci_password@127.0.0.1:5432/membank
         run: |
           cargo run --locked --bin membank-worker -- migrate
+          cargo test --locked --package membank-data --test pg_integration -- --ignored --test-threads=1
           cargo run --locked --bin membank-worker -- audit-ledger
 
   containers:

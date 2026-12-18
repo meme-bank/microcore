@@ -103,7 +103,7 @@ impl<U, C> ExchangeService<U, C>
   {
     let mut tx = self.uow.begin().await?;
 
-    let mut currency = tx.get_currency(&cmd.currency_code)
+    let mut currency = tx.get_currency_for_update(&cmd.currency_code)
                          .await?
                          .ok_or(AppError::NotFound("currency"))?;
     if currency.issuer_id != cmd.actor_id
