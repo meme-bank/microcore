@@ -15,12 +15,24 @@ edition = "2024"
 version = "0.1.0"
 
 [workspace.dependencies]
+async-graphql = { version = "7", features = ["chrono", "decimal", "uuid"] }
+async-graphql-axum = "7"
+axum = "0.8"
 chrono = { version = "0.4.44", features = ["serde"] }
+hex = "0.4"
+hmac = "0.12"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rust_decimal = { version = "1.42.0", features = ["serde"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
+sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "rust_decimal", "json", "macros", "migrate"] }
 thiserror = "2.0.18"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "signal", "net"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "timeout"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+url = "2"
 uuid = { version = "1.23.1", features = ["v7", "serde"] }
 
 membank-application = { path = "crates/membank-application" }
